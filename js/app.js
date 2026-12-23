@@ -10,12 +10,13 @@
   const MAIL = '';
   const RATE = { BTC: 96420, XMR: 312.4 };
   const PW = 'km2026';
-  const VER = '3.4.1';
+  const VER = '3.5.0';
 
   const DB_KEY = 'km_db_v8';
   const CART_KEY = 'km_cart_v8';
   const JABBER = 'kardmarket@jabber.ccc.de';
   const PGP = 'A3F1 9C2D 7B44 0E18 55AC  D902 6B71 4FE0 8C3A 11D7';
+  const REG = { 'Americas': 1, 'Europe': 2, 'Asia-Pacific': 3, 'MEA': 4 };
 
   /* ==================== helpers ==================== */
   const $ = (s, r) => (r || document).querySelector(s);
@@ -122,24 +123,24 @@
     page: 'home',
     param: null,
     q: '',
-    f: { cards: { brand: '', cc: '', type: '', min: '', max: '', sort: 'new' }, fullz: {}, rdp: {}, proxies: {} },
+    f: {},
     contact: '',
     method: 'BTC',
     admin: false,
     tick: null,
     counter: null
   };
-  for (const k in state.f) state.f[k] = Object.assign({ min: '', max: '', sort: 'new', brand: '', cc: '', type: '' }, state.f[k]);
+  ['cards', 'fullz', 'rdp', 'proxies'].forEach((k) => {
+    state.f[k] = { min: '', max: '', sort: k === 'proxies' ? 'loc' : 'new', brand: '', cc: '', type: '' };
+  });
 
   /* ==================== order maths ==================== */
   function cryptoAmount(usd, method) {
-    const base = usd / RATE[method];
-    const tail = Math.floor(Math.random() * 999 + 1) / 100000;
     const dp = method === 'BTC' ? 8 : 6;
-    const raw = method === 'BTC'
-      ? Math.round(base * 10000) / 10000 + tail
-      : Math.round(base * 1000) / 1000 + tail;
-    return raw.toFixed(dp);
+    const baseDp = method === 'BTC' ? 5 : 3;
+    const base = Math.round((usd / RATE[method]) * Math.pow(10, baseDp)) / Math.pow(10, baseDp);
+    const tail = (Math.floor(Math.random() * 999) + 1) / Math.pow(10, dp);
+    return (base + tail).toFixed(dp);
   }
   const fmtCrypto = (amt, m) => Number(amt).toFixed(m === 'BTC' ? 8 : 6) + ' ' + m;
 
@@ -157,7 +158,7 @@
   }
   function nav() {
     const links = [['home', 'home'], ['cards', 'cards'], ['fullz', 'fullz'], ['rdp', 'rdp'], ['proxies', 'proxies'],
-      ['reviews', 'reviews'], ['status', 'status'], ['rules', 'rules'], ['contact', 'contact'], ['admin', 'admin']];
+      ['status', 'status'], ['rules', 'rules'], ['contact', 'contact'], ['admin', 'admin']];
     return '<nav class="nav">' + links.map((l) =>
       '<a data-nav="' + l[0] + '" class="' + (state.page === l[0] ? 'on' : '') + '">' + l[1] + '</a>'
     ).join('') + '</nav>';
@@ -196,9 +197,10 @@
   }
 
   /* ==================== shared fragments ==================== */
-  function meter(n) {
-    const pct = clamp((n / 14) * 100, 0, 100);
-    const cls = n === 0 ? 'meter out' : n <= 3 ? 'meter low' : 'meter';
+  function meter(n, max) {
+    const m = max || 18;
+    const pct = clamp((n / m) * 100, 0, 100);
+    const cls = n === 0 ? 'meter out' : pct <= 25 ? 'meter low' : 'meter';
     return '<span class="' + cls + '"><u><i style="width:' + pct + '%"></i></u><span>' + n + '</span></span>';
   }
   function buyBtn(it) {
@@ -222,9 +224,10 @@
     h += '<label>min</label><input type="number" min="0" data-f="' + kind + '" data-k="min" value="' + esc(f.min) + '">';
     h += '<label>max</label><input type="number" min="0" data-f="' + kind + '" data-k="max" value="' + esc(f.max) + '">';
     h += '<span class="sp"></span>';
+    const sorts = [['new', 'newest'], ['asc', 'price ↑'], ['desc', 'price ↓'], ['stock', 'stock']];
+    if (kind === 'proxies') sorts.unshift(['loc', 'location']);
     h += '<label>sort</label><select data-f="' + kind + '" data-k="sort">' +
-      [['new', 'newest'], ['asc', 'price ↑'], ['desc', 'price ↓'], ['stock', 'stock']]
-        .map((o) => '<option value="' + o[0] + '"' + (f.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+      sorts.map((o) => '<option value="' + o[0] + '"' + (f.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
     h += '</div>';
     return h;
   }
@@ -239,6 +242,7 @@
     if (f.sort === 'asc') out.sort((a, b) => a.price - b.price);
     else if (f.sort === 'desc') out.sort((a, b) => b.price - a.price);
     else if (f.sort === 'stock') out.sort((a, b) => b.stock - a.stock);
+    else if (f.sort === 'loc') out.sort((a, b) => (REG[a.region] || 9) - (REG[b.region] || 9) || a.city.localeCompare(b.city));
     else out.sort((a, b) => b.added - a.added);
     return out;
   }
@@ -266,6 +270,7 @@
       '<div class="panel"><div class="panel-t"><h2>stock right now</h2><span class="mono" style="font-size:10px;color:var(--dim)">synced ' + esc(DB.synced || ts()) + '</span></div>' +
         '<div class="kv"><s>in stock</s><b>' + live + ' / ' + total + '</b></div>' +
         '<div class="kv"><s>cards by region</s><b>' + ['US', 'UK', 'CA', 'AU', 'DE', 'FR', 'NL', 'BR'].map((c) => c + ':' + DB.cards.filter((x) => x.cc === c && x.stock > 0).length).join(' ') + '</b></div>' +
+        '<div class="kv"><s>cards on hand</s><b>' + DB.cards.reduce((s, x) => s + x.stock, 0) + '</b></div>' +
         '<div class="kv"><s>non-vbv share</s><b>' + Math.round((DB.cards.filter((x) => x.type === 'non-vbv').length / DB.cards.length) * 100) + '%</b></div>' +
         '<div class="kv"><s>uptime 30d</s><b>99.94%</b></div>' +
         '<div class="kv"><s>restock window</s><b>04:00–06:00 UTC</b></div>' +
@@ -301,57 +306,57 @@
       '</div>';
   };
 
-  function catPage(kind, title, sub, head) {
+  function catPage(kind, title, sub, head, maxStock) {
     const rows = applyFilters(DB[kind], kind);
     let body;
     if (!rows.length) {
       body = '<div class="empty">nothing matches those filters.</div>';
     } else {
       body = '<div class="tbl-wrap"><table><thead><tr>' + head + '<th class="pr">price</th><th></th></tr></thead><tbody>' +
-        rows.map((it) => rowFor(kind, it)).join('') + '</tbody></table></div>';
+        rows.map((it) => rowFor(kind, it, maxStock)).join('') + '</tbody></table></div>';
     }
     return pageHead(title, sub) + filterBar(kind, { brand: kind === 'cards' }) + body +
       '<p class="note">prices in USD. stock counts refresh on reload. delisted items disappear from the table entirely.</p>';
   }
-  function rowFor(kind, it) {
+  function rowFor(kind, it, maxStock) {
     if (kind === 'cards') {
       return '<tr><td class="n"><a data-nav="item" data-id="' + it.id + '">' + esc(mask(it.pan)) + '</a></td>' +
         '<td class="mut">' + esc(it.bank) + '</td><td class="mut">' + esc(it.cc) + '</td>' +
         '<td class="mut hide-s">' + esc(it.type) + '</td><td class="mut hide-s">' + esc(it.exp) + '</td>' +
-        '<td>' + meter(it.stock) + '</td><td class="pr">' + money(it.price) + '</td><td>' + buyBtn(it) + '</td></tr>';
+        '<td>' + meter(it.stock, maxStock) + '</td><td class="pr">' + money(it.price) + '</td><td>' + buyBtn(it) + '</td></tr>';
     }
     if (kind === 'fullz') {
       return '<tr><td class="n"><a data-nav="item" data-id="' + it.id + '">' + esc(it.name) + '</a></td>' +
         '<td class="mut">' + esc(it.city) + ', ' + esc(it.st) + '</td><td class="mut hide-s">' + esc(it.zip) + '</td>' +
         '<td class="mut">' + esc(it.band) + '</td><td class="mut hide-s">dl ' + esc(it.dl) + '</td>' +
-        '<td>' + meter(it.stock) + '</td><td class="pr">' + money(it.price) + '</td><td>' + buyBtn(it) + '</td></tr>';
+        '<td>' + meter(it.stock, maxStock) + '</td><td class="pr">' + money(it.price) + '</td><td>' + buyBtn(it) + '</td></tr>';
     }
     if (kind === 'rdp') {
       return '<tr><td class="n"><a data-nav="item" data-id="' + it.id + '">' + esc(it.host) + '</a></td>' +
         '<td class="mut">' + esc(it.ram) + ' GB</td><td class="mut hide-s">' + esc(it.os.replace('Windows Server ', 'WS')) + '</td>' +
         '<td class="mut">' + esc(it.loc) + '</td>' +
-        '<td>' + meter(it.stock) + '</td><td class="pr">' + money(it.price) + '</td><td>' + buyBtn(it) + '</td></tr>';
+        '<td>' + meter(it.stock, maxStock) + '</td><td class="pr">' + money(it.price) + '</td><td>' + buyBtn(it) + '</td></tr>';
     }
     return '<tr><td class="n"><a data-nav="item" data-id="' + it.id + '">' + esc(it.ptype) + '</a></td>' +
       '<td class="mut">' + esc(it.proto) + '</td><td class="mut">' + esc(it.city) + ', ' + esc(it.st) + '</td>' +
-      '<td class="mut hide-s">' + it.ips + ' ip</td><td class="mut hide-s">' + esc(it.speed) + '</td>' +
-      '<td>' + meter(it.stock) + '</td><td class="pr">' + money(it.price) + '</td><td>' + buyBtn(it) + '</td></tr>';
+      '<td class="mut hide-s">' + esc(it.region) + '</td><td class="mut hide-s">' + it.ips + ' ip</td>' +
+      '<td>' + meter(it.stock, maxStock) + '</td><td class="pr">' + money(it.price) + '</td><td>' + buyBtn(it) + '</td></tr>';
   }
 
   PAGES.cards = () => catPage('cards', 'cards', 'mixed regions, weighted non-vbv. every pan luhn-valid at generation.',
-    '<th>bin</th><th>bank</th><th>cc</th><th>type</th><th class="hide-s">exp</th><th>stock</th>');
-  PAGES.fullz = () => catPage('fullz', 'fullz', 'us only. ssn + mmn + dob on file, licence flagged where present.',
-    '<th>name</th><th>city</th><th class="hide-s">zip</th><th>band</th><th class="hide-s">dl</th><th>stock</th>');
+    '<th>bin</th><th>bank</th><th>cc</th><th>type</th><th class="hide-s">exp</th><th>qty</th>', 18);
+  PAGES.fullz = () => catPage('fullz', 'fullz', 'us only. one record per person — ssn, mmn and dob on file. licence flagged where a scan exists.',
+    '<th>name</th><th>city</th><th class="hide-s">zip</th><th>band</th><th class="hide-s">dl</th><th>qty</th>', 1);
   PAGES.rdp = () => catPage('rdp', 'rdp', 'admin access, windows server. 4–16 GB, hourly rebuild on request.',
-    '<th>host</th><th>ram</th><th class="hide-s">os</th><th>loc</th><th>stock</th>');
-  PAGES.proxies = () => catPage('proxies', 'proxies', 'lots sold as-is. isp and residential are sticky, dc is rotating.',
-    '<th>type</th><th>proto</th><th>city</th><th class="hide-s">count</th><th class="hide-s">speed</th><th>stock</th>');
+    '<th>host</th><th>ram</th><th class="hide-s">os</th><th>loc</th><th>qty</th>', 2);
+  PAGES.proxies = () => catPage('proxies', 'proxies', 'residential and mobile only, no datacenter. lots sold as-is, ordered by region.',
+    '<th>type</th><th>proto</th><th>city</th><th class="hide-s">region</th><th class="hide-s">count</th><th>lots</th>', 3);
 
   PAGES.search = function () {
     const q = state.q.trim().toLowerCase();
     if (!q) return pageHead('search', 'type a bin, bank, name, city or country in the bar above.') + '<div class="empty">empty query.</div>';
     const hits = allItems().filter((it) => {
-      const blob = [it.pan, it.bin, it.bank, it.cc, it.country, it.name, it.city, it.st, it.zip, it.host, it.loc, it.ptype, it.proto].join(' ').toLowerCase();
+      const blob = [it.pan, it.bin, it.bank, it.cc, it.country, it.name, it.city, it.st, it.zip, it.host, it.loc, it.ptype, it.proto, it.region].join(' ').toLowerCase();
       return blob.indexOf(q) > -1;
     });
     let h = pageHead('search', hits.length + ' result(s) for <span class="mono">' + esc(state.q) + '</span>.');
@@ -368,6 +373,7 @@
     const it = findItem(state.param);
     if (!it) return '<div class="empty">listing not found — it may have been delisted.</div>';
     const n = (it.id.charCodeAt(1) * 7) % 14 + 3;
+    const maxStock = it.kind === 'fullz' ? 1 : it.kind === 'rdp' ? 2 : it.kind === 'proxies' ? 3 : 18;
     let spec = '<table class="spec">';
 
     if (it.kind === 'cards') {
@@ -378,7 +384,7 @@
         '<tr><th>country</th><td>' + esc(it.country) + ' (' + esc(it.cc) + ')</td></tr>' +
         '<tr><th>3d secure</th><td>' + esc(it.type) + '</td></tr>' +
         '<tr><th>expiry</th><td class="mono">' + esc(it.exp) + '</td></tr>' +
-        '<tr><th>stock</th><td>' + meter(it.stock) + '</td></tr>';
+        '<tr><th>batch size</th><td>' + meter(it.stock, maxStock) + '</td></tr>';
     } else if (it.kind === 'fullz') {
       spec += '<tr><th>name</th><td>' + esc(it.name) + '</td></tr>' +
         '<tr><th>address</th><td>' + esc(it.addr) + ', ' + esc(it.city) + ', ' + esc(it.st) + ' ' + esc(it.zip) + '</td></tr>' +
@@ -387,7 +393,7 @@
         '<tr><th>mmn</th><td>' + esc(it.mmn) + '</td></tr>' +
         '<tr><th>credit band</th><td class="mono">' + esc(it.band) + '</td></tr>' +
         '<tr><th>licence</th><td>' + (it.dl === 'yes' ? 'scan on file' : 'not present') + '</td></tr>' +
-        '<tr><th>stock</th><td>' + meter(it.stock) + '</td></tr>';
+        '<tr><th>availability</th><td>' + (it.stock > 0 ? 'single record, unsold' : 'sold') + '</td></tr>';
     } else if (it.kind === 'rdp') {
       spec += '<tr><th>host</th><td>' + esc(it.host) + '</td></tr>' +
         '<tr><th>plan</th><td>' + esc(it.plan) + '</td></tr>' +
@@ -395,15 +401,15 @@
         '<tr><th>os</th><td>' + esc(it.os) + '</td></tr>' +
         '<tr><th>location</th><td>' + esc(it.loc) + '</td></tr>' +
         '<tr><th>access</th><td>administrator, full rdp</td></tr>' +
-        '<tr><th>stock</th><td>' + meter(it.stock) + '</td></tr>';
+        '<tr><th>machines free</th><td>' + meter(it.stock, maxStock) + '</td></tr>';
     } else {
       spec += '<tr><th>type</th><td>' + esc(it.ptype) + '</td></tr>' +
         '<tr><th>protocol</th><td>' + esc(it.proto) + '</td></tr>' +
-        '<tr><th>location</th><td>' + esc(it.city) + ', ' + esc(it.st) + ' (' + esc(it.cc) + ')</td></tr>' +
+        '<tr><th>location</th><td>' + esc(it.city) + ', ' + esc(it.st) + ' (' + esc(it.cc) + ') — ' + esc(it.region) + '</td></tr>' +
         '<tr><th>ip count</th><td>' + it.ips + '</td></tr>' +
         '<tr><th>throughput</th><td>' + esc(it.speed) + '</td></tr>' +
-        '<tr><th>rotation</th><td>' + (it.ptype === 'Datacenter' ? 'rotating, 10 min' : 'sticky, 24h') + '</td></tr>' +
-        '<tr><th>stock</th><td>' + meter(it.stock) + '</td></tr>';
+        '<tr><th>rotation</th><td>' + (it.ptype === 'Mobile' ? 'rotating, 5 min' : 'sticky, 24h') + '</td></tr>' +
+        '<tr><th>lots free</th><td>' + meter(it.stock, maxStock) + '</td></tr>';
     }
     spec += '<tr><th>listing id</th><td class="mono">' + esc(it.id.toUpperCase()) + '</td></tr></table>';
 
@@ -429,31 +435,6 @@
         : '<button class="btn wide" disabled>out of stock</button>') +
       '<p class="note" style="margin-top:10px">delivery is manual. median 6 min, worst case 40. check within 30 min of receipt.</p></div>' +
       extra;
-  };
-
-  PAGES.reviews = function () {
-    const R = [
-      ['velvetlock', '2026-12-19', 5, 'Ordered two US non-vbv at 02:14, both in my inbox at 02:19. Checked both on a mid-tier merchant, clean. Fourth order here, nothing dead yet.'],
-      ['m.ostrowski', '2026-12-15', 4, 'Bases are good, the one thing that grates is the restock window — 04:00 UTC means I am awake at a stupid hour if I want the good bins. Delivery itself was 4 min.'],
-      ['hexdrip', '2026-12-11', 5, 'Third order. Asked for a specific bank region, got exactly that plus a spare. Reply took two minutes. No notes.'],
-      ['sable_77', '2026-12-07', 3, 'First card died on the second merchant — first one went through fine so it is not a total loss. Support replied in 3 min and swapped it after I sent the decline screenshot. Bumping to 3 because the swap process was smooth even though the base was weak.'],
-      ['arun.t', '2026-12-02', 5, 'RDP was up before I finished reading the message. 8 GB Hetzner, clean IP, no prior logins. Rebuilt it myself same evening.'],
-      ['kfrost', '2026-11-28', 4, 'Fullz was accurate except the licence flag said yes and the scan was a front-only crop. Everything else matched. Still usable, just be aware.'],
-      ['p.lindqvist', '2026-11-21', 5, 'Proxy lot ran 6 hours straight on a scraping job, no drops. Sticky as advertised.'],
-      ['nine_volt', '2026-11-14', 5, 'Been buying since spring. Prices creep up on US non-vbv but the hit rate justifies it. Escrow held until I confirmed, which is the whole reason I stay.']
-    ];
-    const replies = {
-      sable_77: 'Confirmed the decline, base was from a batch with a weak second-merchant rate. Swapped and pulled the rest of that batch. Thanks for the screenshot.',
-      kfrost: 'Fair catch — that batch was front-only. Ping me and I will send the back scan at no charge.',
-      'm.ostrowski': 'Noted. Moving restock to 02:00 UTC from January.'
-    };
-    return pageHead('reviews', '612 total · showing the last 8 · sorted newest. unedited apart from vendor replies.') +
-      '<div class="panel" style="padding-top:6px">' +
-      R.map((r) => '<div class="rev"><div class="rev-h"><b>' + esc(r[0]) + '</b><s>' + esc(r[1]) + '</s></div>' +
-        '<div class="stars">' + stars(r[2]) + '</div><p>' + esc(r[3]) + '</p>' +
-        (replies[r[0]] ? '<div class="reply"><b>KardMarket ▸ vendor</b>' + esc(replies[r[0]]) + '</div>' : '') +
-        '</div>').join('') + '</div>' +
-      '<p class="note">reviews are collected by ticket number. one review per order, no editing after 48h.</p>';
   };
 
   PAGES.cart = function () {
@@ -485,7 +466,6 @@
     const o = (DB.orders || []).filter((x) => x.no === state.param)[0];
     if (!o) return '<div class="empty">order not found.</div>';
     const addr = o.method === 'BTC' ? BTC : XMR;
-    const uri = (o.method === 'BTC' ? 'bitcoin:' : 'monero:') + addr + '?amount=' + o.amount;
     const msg = 'ORDER ' + o.no + ' — ' + fmtCrypto(o.amount, o.method) + ' — ' + (o.method === 'BTC' ? BTC : XMR);
 
     return '<div class="hero"><h1>Order placed.</h1><p>pay the exact amount below. underpaying by even the tail delays matching.</p></div>' +
@@ -611,7 +591,6 @@
     }
 
     if (state.page === 'order') mountOrder();
-
     if (state.page === 'status' && state.param) doLookup(state.param);
 
     if (state.page === 'item') {
@@ -689,7 +668,7 @@
   function doLookup(no) {
     const res = $('#sres');
     if (!res) return;
-    const o = (DB.orders || []).filter((x) => x.no === no.trim())[0];
+    const o = (DB.orders || []).filter((x) => x.no === String(no).trim())[0];
     if (!o) { res.innerHTML = '<div class="empty">no order with that number.</div>'; return; }
     res.innerHTML = '<div class="panel"><div class="panel-t"><h2>' + esc(o.no) + '</h2><span class="pill ' + esc(o.status) + '">' + esc(o.status) + '</span></div>' +
       '<div class="kv"><s>placed</s><b>' + esc(o.created) + '</b></div>' +
@@ -698,14 +677,14 @@
       '<div class="kv" style="border:0"><s>proof</s><b>' + (o.txid ? 'submitted' : 'not submitted') + '</b></div>' +
       (o.txid ? '' : '<p class="note" style="margin-top:10px">proof not on file — <a data-nav="order" data-no="' + esc(o.no) + '">open order</a>.</p>') +
       '<div id="cwrap"></div></div>';
-    if (o.txid && o.status === 'pending') runCounter();
-    if (o.txid && o.status !== 'pending') {
+    if (o.txid && o.status === 'pending') runCounter(o);
+    else if (o.txid) {
       const w = $('#cwrap');
       if (w) w.innerHTML = '<p class="note" style="margin-top:10px">confirmations complete · <span class="mono">' + esc(o.status) + '</span></p>';
     }
   }
 
-  function runCounter() {
+  function runCounter(o) {
     const wrap = $('#cwrap');
     if (!wrap) return;
     let n = 0;
@@ -718,8 +697,7 @@
         clearInterval(state.counter);
         state.counter = null;
         if (el) { el.textContent = 'verifying'; el.style.color = '#d9a441'; }
-        const o = (DB.orders || []).filter((x) => x.txid)[0];
-        if (o) o.status = 'paid';
+        o.status = 'paid';
         saveDB();
       }
     }, 900);
@@ -727,15 +705,28 @@
 
   /* ==================== events ==================== */
   document.addEventListener('click', function (e) {
-    const t = e.target.closest('[data-nav],[data-add],[data-qty],[data-del],[data-f],[data-copy],[data-adm],[data-ostat],[data-toggle],[data-edit]');
+    /* id-based controls first — these have no data-* attribute */
+    const byId = e.target.closest('#checkout,#login,#subproof,#dolookup,#tbuild');
+    if (byId) {
+      if (byId.id === 'checkout') { checkout(); return; }
+      if (byId.id === 'login') { login(); return; }
+      if (byId.id === 'subproof') { submitProof(); return; }
+      if (byId.id === 'tbuild') { buildTicket(); return; }
+      if (byId.id === 'dolookup') {
+        const v = ($('#lookup') || {}).value || '';
+        state.param = v;
+        doLookup(v);
+        return;
+      }
+    }
+
+    const t = e.target.closest('[data-nav],[data-add],[data-qty],[data-del],[data-copy],[data-adm],[data-ostat],[data-toggle]');
     if (!t) return;
 
     if (t.hasAttribute('data-nav')) {
       e.preventDefault();
       const p = t.getAttribute('data-nav');
       const id = t.getAttribute('data-id') || t.getAttribute('data-no') || null;
-      if (p === 'status' && id) { state.param = id; state.page = 'status'; render(); return; }
-      if (p === 'order' && id) { go('order', id); return; }
       go(p, id);
       return;
     }
@@ -744,6 +735,7 @@
       const id = t.getAttribute('data-add');
       const it = findItem(id);
       if (!it || it.stock <= 0) return;
+      if ((CART[id] || 0) >= it.stock) { toast('only ' + it.stock + ' left on that line'); return; }
       CART[id] = (CART[id] || 0) + 1;
       saveCart();
       const b = document.querySelector('.cart-btn .badge');
@@ -755,7 +747,9 @@
     if (t.hasAttribute('data-qty')) {
       const id = t.getAttribute('data-qty');
       const d = +t.getAttribute('data-d');
-      CART[id] = clamp((CART[id] || 0) + d, 0, 99);
+      const it = findItem(id);
+      const cap = it ? it.stock : 99;
+      CART[id] = clamp((CART[id] || 0) + d, 0, Math.max(1, cap));
       if (!CART[id]) delete CART[id];
       saveCart();
       render();
@@ -789,7 +783,9 @@
     if (t.hasAttribute('data-adm')) {
       const a = t.getAttribute('data-adm');
       if (a === 'restock') {
-        allItems().forEach((it) => { it.stock = 4 + Math.floor(Math.random() * 10); });
+        allItems().forEach((it) => {
+          it.stock = it.kind === 'fullz' ? 1 : it.kind === 'rdp' ? 1 + Math.floor(Math.random() * 2) : it.kind === 'proxies' ? 1 + Math.floor(Math.random() * 3) : 2 + Math.floor(Math.random() * 14);
+        });
         DB.synced = ts(); saveDB(); toast('all stock refilled'); render();
       } else if (a === 'sync') {
         DB.synced = ts(); saveDB(); toast('db marked synced'); render();
@@ -801,16 +797,6 @@
       }
       return;
     }
-
-    if (t.id === 'checkout') checkout();
-    if (t.id === 'login') login();
-    if (t.id === 'subproof') submitProof();
-    if (t.id === 'dolookup') {
-      const v = ($('#lookup') || {}).value || '';
-      state.param = v;
-      doLookup(v);
-    }
-    if (t.id === 'tbuild') buildTicket();
   });
 
   document.addEventListener('change', function (e) {
@@ -846,7 +832,7 @@
   function checkout() {
     const lines = cartLines();
     const err = $('#cerr');
-    if (!lines.length) return;
+    if (!lines.length) { if (err) err.innerHTML = '<div class="err">cart is empty.</div>'; return; }
     if (!state.contact.trim()) {
       if (err) err.innerHTML = '<div class="err">contact is required for delivery.</div>';
       return;
