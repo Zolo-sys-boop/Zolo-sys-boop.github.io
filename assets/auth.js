@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
-const SUPABASE_URL  = 'https://YOUR-PROJECT.supabase.co';
-const SUPABASE_ANON = 'YOUR-ANON-KEY';
+const SUPABASE_URL  = 'https://zuatzudrswlcbdgfneya.supabase.co';
+const SUPABASE_ANON = 'sb_publishable_nTlaaC4KPSlfRCs9PC6GjA_qBgnve9y';
 const EMAIL_DOMAIN  = 'kardline.app';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON, {
@@ -19,8 +19,21 @@ const normTg   = v => v.trim().replace(/^@+/, '').toLowerCase();
 const tgOK     = v => /^[a-z0-9_]{5,32}$/.test(normTg(v));
 const nameOK   = v => /^[a-z0-9_.-]{3,24}$/i.test(v);
 
+const CONFIGURED = !SUPABASE_URL.includes('YOUR-PROJECT') && !SUPABASE_ANON.includes('YOUR-ANON');
+
+function errText(err) {
+  return /fetch|network|load failed/i.test(err.message || '')
+    ? "CAN'T REACH SUPABASE — CHECK PROJECT URL, KEY, OR PAUSED PROJECT"
+    : (err.message || 'REQUEST FAILED').toUpperCase();
+}
+
 const gateOpen  = () => { gate.hidden = false; document.body.classList.add('locked'); };
 const gateClose = () => { gate.hidden = true;  document.body.classList.remove('locked'); };
+
+if (!CONFIGURED) {
+  regErr.textContent = 'SUPABASE NOT CONFIGURED — EDIT assets/auth.js';
+  logErr.textContent = 'SUPABASE NOT CONFIGURED — EDIT assets/auth.js';
+}
 
 async function ensureProfile(session) {
   const { data } = await sb.from('profiles').select('telegram')
@@ -105,7 +118,7 @@ regForm.addEventListener('submit', async e => {
     regForm.reset();
     await sync();
   } catch (err) {
-    regErr.textContent = (err.message || 'SIGN-UP FAILED').toUpperCase();
+    regErr.textContent = errText(err);
   } finally {
     btn.disabled = false;
   }
@@ -126,11 +139,13 @@ logForm.addEventListener('submit', async e => {
     if (error) {
       logErr.textContent = /invalid login/i.test(error.message)
         ? 'WRONG NAME OR PASSWORD'
-        : error.message.toUpperCase();
+        : errText(error);
       return;
     }
     logForm.reset();
     await sync();
+  } catch (err) {
+    logErr.textContent = errText(err);
   } finally {
     btn.disabled = false;
   }
