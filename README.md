@@ -122,6 +122,27 @@ Then open <http://localhost:8000>. Add this origin to Supabase redirect URLs and
 - Review every product listing and local legal requirements before accepting orders.
 - This template is not affiliated with Roblox, Microsoft, Sony, Valve, Nintendo or other card brands. Trademarks belong to their owners.
 
+
+## 7. Customer Telegram accounts
+
+The customer account page is available at `/account.html`. The home-page navigation includes an Account link. It uses the same Supabase custom OIDC provider configured above:
+
+- Provider identifier: `custom:telegram`
+- Scopes: `openid profile`
+- Redirect destination: `https://YOUR-DOMAIN/account.html`
+
+Add the exact account page URL pattern to Supabase **Authentication → URL Configuration → Redirect URLs**, for example `https://kardmarket.shop/**` and your Pages preview URL pattern. The Supabase OAuth callback URL must also be registered in Telegram's Login settings, as described in section 2.
+
+The account page displays the Telegram profile claims returned by Supabase and provides sign-out. It does not ask users for their Telegram password or verification code. Telegram's stable account identifier is used by the OIDC identity flow; a Telegram username by itself is not proof of account ownership.
+
+## 8. Customer balances and crypto custody are not enabled
+
+This project intentionally does not hold customer funds, create crypto deposit addresses, issue withdrawable balances, or send cryptocurrency payouts. A database balance column or browser-side PIN would not make such a system secure. A service that controls hosted wallets or accepts and transmits customer cryptocurrency may have money-transmission, AML/KYC, licensing, safeguarding and reporting obligations depending on its exact business model and locations.
+
+Before considering balances, deposits or withdrawals, choose an appropriately authorized custody/payment provider and obtain qualified compliance advice. Keep assets and private keys under the provider's custody; your site should only display provider-confirmed account information and transaction states through authenticated server-side integrations. Use transaction-specific checkout rather than stored balances if you only need to accept payment for gift cards.
+
+Do not use a permanent recovery string as an everyday login. If account recovery is later added, use a high-entropy, single-use recovery code stored only as a secure hash, revoke existing sessions after recovery, and notify the account owner. A transaction PIN should only be an additional confirmation step, verified server-side with strong rate limits and lockouts; it must never replace Telegram authentication.
+
 ## Official setup references
 
 - Telegram Login / OIDC: <https://core.telegram.org/bots/telegram-login>

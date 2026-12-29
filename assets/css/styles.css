@@ -335,3 +335,27 @@ h1, h2, h3, p { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Customer account */
+.account-workspace { min-height: 300px; }
+.account-dashboard { max-width: 980px; }
+.account-profile-card { display: flex; align-items: center; gap: 18px; padding: 25px; background: #eeebe2; border: 1px solid var(--line); }
+.account-avatar { width: 58px; height: 58px; flex: 0 0 58px; display: grid; place-items: center; background: var(--acid); color: var(--ink); font: 30px var(--serif); }
+.account-identity { min-width: 0; flex: 1; }
+.account-identity h2 { margin: 5px 0 3px; font-size: 25px; letter-spacing: -.05em; overflow-wrap: anywhere; }
+.account-identity p { margin: 0; color: #77796e; font: 10px var(--mono); }
+.account-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.account-info-card { min-height: 175px; padding: 24px; background: #eeebe2; border: 1px solid var(--line); }
+.account-info-card h3 { margin: 13px 0 8px; font-size: 21px; letter-spacing: -.045em; }
+.account-info-card p { max-width: 540px; margin: 0; color: #77796e; font-size: 11px; line-height: 1.8; }
+.account-info-card-wide { grid-column: 1 / -1; min-height: auto; }
+.account-main .admin-intro h1 { max-width: 620px; }
+.account-main .admin-auth-panel { max-width: 560px; }
+@media (max-width: 650px) {
+  .account-profile-card { align-items: flex-start; flex-wrap: wrap; padding: 18px; }
+  .account-profile-card .button { margin-left: auto; }
+  .account-info-grid { grid-template-columns: 1fr; }
+  .account-info-card-wide { grid-column: 1; }
+  .account-info-card { min-height: auto; padding: 19px; }
+}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f1e8">
+  <meta name="description" content="KARDMARKET customer account access.">
+  <title>Your account — KARDMARKET</title>
+  <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script type="module" src="assets/js/account.js"></script>
+</head>
+<body class="admin-body">
+  <header class="admin-header">
+    <a class="brand" href="index.html" aria-label="KARDMARKET home"><span class="brand-mark">K</span><span>KARD<span class="brand-light">MARKET</span></span></a>
+    <div class="admin-header-right"><span class="admin-label">CUSTOMER ACCOUNT</span><a class="text-link" href="index.html">Return to shop ↗</a></div>
+  </header>
+
+  <main class="admin-main account-main">
+    <section class="admin-intro">
+      <p class="eyebrow"><span class="eyebrow-line"></span>YOUR KARDMARKET PROFILE</p>
+      <h1>Your account.<br><em>Your way.</em></h1>
+      <p>Sign in securely with Telegram. Your Telegram identity is used to find your KARDMARKET account; you do not need a separate website password or email address.</p>
+    </section>
+
+    <section class="admin-workspace account-workspace">
+      <div class="admin-auth-panel" id="signed-out-panel">
+        <span class="panel-kicker">ACCOUNT ACCESS / 01</span>
+        <h2>Continue with Telegram</h2>
+        <p>Telegram will ask you to authorize the sign-in. KARDMARKET receives your Telegram account identifier and the profile details you approve.</p>
+        <button class="button button-dark" id="telegram-login" type="button"><span>Continue with Telegram</span><span class="button-arrow">↗</span></button>
+        <p class="form-feedback" id="auth-message" role="status" aria-live="polite"></p>
+        <p class="small-print">Never enter your Telegram password or verification code into KARDMARKET. Authorization happens on Telegram's own sign-in page.</p>
+      </div>
+
+      <section class="account-dashboard hidden" id="account-dashboard" aria-live="polite">
+        <div class="account-profile-card">
+          <div class="account-avatar" id="account-avatar" aria-hidden="true">K</div>
+          <div class="account-identity">
+            <span class="panel-kicker">SIGNED IN</span>
+            <h2 id="account-name">Telegram user</h2>
+            <p id="account-username">Telegram account</p>
+          </div>
+          <button class="button button-quiet" id="sign-out" type="button">Sign out</button>
+        </div>
+
+        <div class="account-info-grid">
+          <article class="account-info-card">
+            <span class="panel-kicker">ACCOUNT SECURITY</span>
+            <h3>Telegram sign-in</h3>
+            <p>Your account is authenticated through Telegram OpenID Connect and your Supabase session. Keep Telegram's own two-step verification enabled and protect your Telegram account.</p>
+          </article>
+          <article class="account-info-card">
+            <span class="panel-kicker">PURCHASE HISTORY</span>
+            <h3>Orders will appear here</h3>
+            <p>Order history is not connected yet. It can be added after checkout and fulfilment are implemented.</p>
+          </article>
+          <article class="account-info-card account-info-card-wide">
+            <span class="panel-kicker">PAYMENTS & BALANCE</span>
+            <h3>No stored customer funds</h3>
+            <p>This starter does not hold customer money or cryptocurrency. Deposits, withdrawals and account balances are intentionally disabled until a suitable regulated payment or custody provider and the required compliance arrangements are in place.</p>
+          </article>
+        </div>
+      </section>
+
+      <p class="admin-notice"><strong>Security note.</strong> KARDMARKET never asks for your Telegram password. Telegram login identifies your account; a username alone is not sufficient proof of identity.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer admin-footer"><a class="brand brand-footer" href="index.html"><span class="brand-mark">K</span><span>KARD<span class="brand-light">MARKET</span></span></a><p>PRIVATE CUSTOMER ACCOUNT</p><div class="footer-right"><a href="index.html">Return to shop ↗</a></div><p class="legal-note">KARDMARKET is an independent storefront. Only list and purchase gift cards that the seller is authorized to distribute.</p></footer>
+</body>
+</html>
