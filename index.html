@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f1e8">
+  <meta name="description" content="KARDMARKET — a considered place to shop digital gift cards.">
+  <title>KARDMARKET — Digital gift cards</title>
+  <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script type="module" src="assets/js/storefront.js"></script>
+</head>
+<body>
+  <div class="announcement"><span class="announcement-dot"></span><span data-i18n="announcement">Digital gift cards, without the clutter.</span><a href="#how-it-works" data-i18n="learnMore">How it works <span aria-hidden="true">↗</span></a></div>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="KARDMARKET home"><span class="brand-mark">K</span><span>KARD<span class="brand-light">MARKET</span></span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#shop" data-i18n="navShop">Shop cards</a>
+      <a href="#how-it-works" data-i18n="navHow">How it works</a>
+      <a href="#help" data-i18n="navHelp">Help</a>
+    </nav>
+    <div class="header-tools">
+      <label class="sr-only" for="language-select">Language</label>
+      <select id="language-select" class="select-small" aria-label="Language">
+        <option value="en">EN</option><option value="es">ES</option><option value="pt-BR">PT</option><option value="fr">FR</option><option value="de">DE</option>
+      </select>
+      <label class="sr-only" for="currency-select">Currency</label>
+      <select id="currency-select" class="select-small currency-select" aria-label="Currency">
+        <option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option><option value="CAD">CAD $</option><option value="AUD">AUD $</option><option value="BRL">BRL R$</option>
+      </select>
+      <a class="admin-link" href="admin.html" data-i18n="admin">Admin</a>
+    </div>
+    <button class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span></button>
+  </header>
+
+  <main>
+    <section class="hero-shell">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="heroEyebrow">THE DIGITAL GIFT CARD EDIT</span></p>
+        <h1 data-i18n="heroTitle">Good gifts.<br><em>Instant</em> possibilities.</h1>
+        <p class="hero-description" data-i18n="heroText">A simple collection of digital gift cards for games, entertainment and everyday favorites. Choose a card, check the details, and make someone's day.</p>
+        <div class="hero-actions"><a class="button button-dark" href="#shop"><span data-i18n="browseCards">Browse gift cards</span><span class="button-arrow">↘</span></a><span class="hero-note"><span class="tiny-star">✳</span><span data-i18n="heroNote">Curated digital essentials</span></span></div>
+        <div class="hero-bottomline"><span>01 / 05</span><span class="hero-bottom-rule"></span><span data-i18n="heroFoot">A BETTER KIND OF GIFT</span></div>
+      </div>
+      <div class="hero-art" aria-label="Illustration of layered digital gift cards" role="img">
+        <div class="art-index">KM—001<br>GIFT / DIGITAL</div>
+        <div class="gift-card gift-card-back"><div class="gift-card-top"><span>KARDMARKET</span><span>03—25</span></div><div class="gift-card-symbol">✳</div><div class="gift-card-bottom"><span>THE GOOD STUFF</span><span>•••• 4821</span></div></div>
+        <div class="gift-card gift-card-mid"><div class="gift-card-top"><span>GIFT / PASS</span><span>№ 024</span></div><div class="mid-graphic"><span></span><span></span><span></span></div><div class="gift-card-bottom"><span>MADE TO MAKE THEIR DAY</span><span>KM / 01</span></div></div>
+        <div class="gift-card gift-card-front"><div class="front-top"><span class="mini-brand">K</span><span>OPEN A LITTLE JOY</span></div><div class="front-value">$<span>25</span></div><div class="front-bottom"><span>DIGITAL GIFT CARD</span><span class="front-stamp">KM.</span></div></div>
+        <div class="art-caption"><span class="caption-mark">↗</span><span>GIFTS, REIMAGINED<br><b>ONLINE / ON YOUR TIME</b></span></div>
+        <div class="art-circle">GIVE<br>GOOD<br>THINGS</div>
+      </div>
+    </section>
+
+    <section class="trust-strip" aria-label="Store details"><div><span class="trust-number">01</span><span data-i18n="trustOne">Digital gift card catalog</span></div><div><span class="trust-number">02</span><span data-i18n="trustTwo">Clear denominations & regions</span></div><div><span class="trust-number">03</span><span data-i18n="trustThree">Human support when you need it</span></div></section>
+
+    <section class="shop-section section-wrap" id="shop">
+      <div class="section-heading">
+        <div><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="shopEyebrow">THE CURRENT SELECTION</span></p><h2 data-i18n="shopTitle">Cards worth<br><em>giving.</em></h2></div>
+        <div class="shop-heading-side"><p data-i18n="shopText">Browse the collection. Product availability, regions and denominations are shown on each card.</p><span class="selection-count" id="selection-count">— <span data-i18n="items">ITEMS</span></span></div>
+      </div>
+      <div class="catalog-bar"><div class="catalog-filters" id="catalog-filters"><button class="filter-button active" data-filter="all" data-i18n="filterAll">All cards</button></div><div class="catalog-sort"><span data-i18n="sortedBy">SORTED BY</span><strong data-i18n="sortFeatured">FEATURED</strong><span class="sort-cross">＋</span></div></div>
+      <div class="product-grid" id="product-grid" aria-live="polite">
+        <div class="catalog-loading"><span class="loading-ring"></span><span data-i18n="loading">Loading the collection…</span></div>
+      </div>
+      <p class="catalog-footnote" data-i18n="catalogFootnote">Prices shown in your selected currency are estimates. The checkout price, where available, is confirmed before payment.</p>
+    </section>
+
+    <section class="how-section" id="how-it-works">
+      <div class="how-aside"><p class="eyebrow eyebrow-light"><span class="eyebrow-line"></span><span data-i18n="howEyebrow">A FEW GOOD STEPS</span></p><h2 data-i18n="howTitle">Simple from<br><em>start to gift.</em></h2><p data-i18n="howText">No maze of menus. Just the information you need to choose the right card.</p><a href="#shop" class="text-link text-link-light"><span data-i18n="backToShop">Back to the collection</span><span>↗</span></a></div>
+      <div class="steps-list">
+        <article class="step-row"><span class="step-no">01</span><div><h3 data-i18n="stepOneTitle">Find their favorite</h3><p data-i18n="stepOneText">Choose a brand and denomination that suits the person you're buying for.</p></div><span class="step-icon">⌕</span></article>
+        <article class="step-row"><span class="step-no">02</span><div><h3 data-i18n="stepTwoTitle">Check the details</h3><p data-i18n="stepTwoText">Review the card's value, region and current availability before you enquire.</p></div><span class="step-icon">↗</span></article>
+        <article class="step-row"><span class="step-no">03</span><div><h3 data-i18n="stepThreeTitle">Get in touch</h3><p data-i18n="stepThreeText">Contact the store for availability and fulfilment details. Only buy from sellers you trust.</p></div><span class="step-icon">✳</span></article>
+      </div>
+    </section>
+
+    <section class="help-section section-wrap" id="help"><div class="help-mark">?</div><div class="help-copy"><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="helpEyebrow">NEED A HAND?</span></p><h2 data-i18n="helpTitle">A real person.<br><em>A clear answer.</em></h2><p data-i18n="helpText">Questions about a region, denomination or a listed card? Reach out before you buy.</p></div><div class="help-action"><a class="button button-outline" id="support-link" href="#" target="_blank" rel="noopener"><span data-i18n="contactSupport">Contact support</span><span class="button-arrow">↗</span></a><span data-i18n="supportHours">Support details are configured by the store owner.</span></div></section>
+  </main>
+
+  <footer class="site-footer"><a class="brand brand-footer" href="index.html"><span class="brand-mark">K</span><span>KARD<span class="brand-light">MARKET</span></span></a><p data-i18n="footerNote">A focused catalog of digital gift cards.</p><div class="footer-right"><a href="admin.html" data-i18n="ownerAccess">Store owner access</a><span>© <span id="year"></span> KARDMARKET</span></div><p class="legal-note">KARDMARKET is an independent storefront and is not affiliated with Roblox or any other brands shown. Product names and trademarks belong to their respective owners. Gift cards should only be listed and sold where you are authorized to distribute them.</p></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
