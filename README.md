@@ -7,6 +7,8 @@ A clean, static storefront plus a protected product-management panel. It is desi
 - Responsive storefront with product catalog, brand filters, language selector (English, Spanish, Brazilian Portuguese, French and German), and currency display (USD, EUR, GBP, CAD, AUD and BRL).
 - Product management page at `/admin.html`.
 - Telegram sign-in through Supabase custom OIDC provider (`custom:telegram`). No email address or website password is required for this sign-in flow.
+- Full-screen sign-in gate on the storefront: visitors must authorize with Telegram before viewing the shop. First-time authorization creates the account automatically.
+- Authenticated-only product catalog reads enforced by Supabase RLS, not only by the visual gate.
 - Supabase Row Level Security policies. Only user IDs explicitly placed in `public.admin_users` can add, edit, hide or delete listings.
 - Demo Roblox gift-card listings to show the layout. Replace these with inventory you are authorized to distribute before launching.
 
@@ -28,31 +30,88 @@ The displayed non-USD currencies use indicative sample rates in `assets/js/store
 
 The public anon/publishable key is expected in frontend code; database permissions are enforced by RLS. A Supabase service-role/secret key must never be placed in this repository.
 
-## 2. Configure Telegram sign-in
+## 2. Configure Telegram sign-in (OIDC)
 
-Telegram Login uses OpenID Connect. A Telegram username by itself is not authentication; users must authorize the login with Telegram.
+This project uses Telegram's official OpenID Connect flow through Supabase Auth. It does not ask users for a Telegram password, verification code, email address, or a separate KARDMARKET password. Users must approve the login on Telegram. A Telegram username alone is not used as proof of identity.
 
-1. Open Telegram and create/select a bot with **@BotFather**.
-2. In BotFather, open the bot's **Login Widget** settings and register your site origins, for example:
-   - `https://kardmarket.shop`
-   - `https://www.kardmarket.shop` (only if you use it)
-   - Your Cloudflare Pages preview/production hostname, such as `https://YOUR-PROJECT.pages.dev`
-3. Copy the Telegram **Client ID** and **Client Secret** from BotFather. Treat the secret as private.
-4. In Supabase, open **Authentication → Sign In / Providers → Custom OAuth Providers** (the exact menu label may differ slightly by dashboard version) and add a provider:
-   - Configuration: **OIDC / auto-discovery**
-   - Identifier: `custom:telegram`
-   - Display name: `Telegram`
-   - Issuer URL: `https://oauth.telegram.org`
-   - Client ID: the value from BotFather
-   - Client Secret: the value from BotFather
-   - Scopes: `openid profile`
-   - Enable **Email optional** (Telegram profile sign-in does not require an email address)
-5. Save the provider. Supabase displays a callback URL for the new provider. Copy that exact callback URL and add it to the allowed URLs / redirect URIs for the Telegram Login app in BotFather. Do not guess or manually construct this callback URL.
-6. In Supabase **Authentication → URL Configuration**, set your Site URL to your primary production URL and add the exact production and Pages preview URLs to the redirect allow list. For example:
-   - `https://kardmarket.shop/**`
-   - `https://YOUR-PROJECT.pages.dev/**`
+### A. Configure the Telegram bot in @BotFather
 
-The frontend signs in with provider ID `custom:telegram` using Supabase's PKCE flow.
+1. Open the BotFather mini app in Telegram and select the bot you created.
+2. Open **Login Widget**. If Telegram offers **Switch to OpenID Connect Login**, select it.
+3. In the allowed URL / redirect URI settings, register both:
+   - The exact website origin, for example `https://kardmarket.shop`.
+   - The Supabase Auth callback URL copied in section B below, for example `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`.
+4. If you also use `www` or a Cloudflare Pages preview hostname, register each additional origin you actually use.
+5. Copy the Telegram **Client ID** and **Client Secret**. Keep the secret private. The Bot API token shown when creating the bot is a different credential and is not used by this website's OIDC flow.
+
+Telegram requires both the website origins and the specific redirect URI to be pre-registered. See <https://core.telegram.org/bots/telegram-login>.
+
+### B. Create the Supabase custom OIDC provider
+
+1. Open your Supabase project and go to **Authentication → Sign In / Providers → Custom OAuth Providers** (the dashboard label can vary slightly).
+2. Choose **New Provider → Auto-discovery (OIDC)**.
+3. Enter these values:
+
+   | Field | Value |
+   |---|---|
+   | Identifier | `custom:telegram` |
+   | Display name | `Telegram` |
+   | Issuer URL | `https://oauth.telegram.org` |
+   | Scopes | `openid profile` |
+   | Client ID | The Client ID from @BotFather |
+   | Client Secret | The Client Secret from @BotFather |
+   | Email optional | **Enabled / true** |
+
+4. Save and enable the provider.
+5. Copy the **exact Callback URL** Supabase displays and add it as a redirect URI in the Telegram Login Widget settings in @BotFather (see section A). Do not put the callback URL in the website's `redirectTo` field; Supabase handles that callback itself.
+
+**Email optional must be enabled.** Telegram does not provide an email address in its standard `openid profile` scopes. If the provider requires email, new users cannot be created. Supabase documents this setting as `email_optional: true` for custom providers: <https://supabase.com/docs/guides/auth/custom-oauth-providers>.
+
+### C. Set Supabase website redirect URLs
+
+1. In Supabase, open **Authentication → URL Configuration**.
+2. Set **Site URL** to your production website, such as `https://kardmarket.shop`.
+3. Add these exact URLs to the redirect allow list:
+   - `https://kardmarket.shop/account.html`
+   - `https://kardmarket.shop/admin.html`
+4. If using `www` or a `*.pages.dev` preview site, add the exact account/admin URLs for those hosts too.
+
+The Site URL / redirect allow list is where Supabase sends the browser after it finishes the Telegram callback. These URLs are distinct from the Supabase Auth callback URI registered with Telegram.
+
+### D. Configure the public Supabase client in the website
+
+Open `assets/js/config.js` and replace only:
+
+- `SUPABASE_URL` with the Supabase Project URL.
+- `SUPABASE_ANON_KEY` with the public anon key or publishable key from **Project Settings → API**.
+- `SUPPORT_TELEGRAM` with your support Telegram username, without `@`.
+
+The `SUPABASE_ANON_KEY` value is public by design. Never put the Telegram Client Secret, Supabase service-role key, or Supabase secret key in this file or in GitHub.
+
+### E. Test first-time sign-up and later sign-in
+
+1. Deploy the site over HTTPS; do not test OAuth by opening the HTML file with `file://`.
+2. Open `https://YOUR-DOMAIN/account.html`.
+3. Click **Continue with Telegram** and approve the request on Telegram.
+4. Telegram returns to Supabase's callback, then Supabase sends the browser back to `/account.html`.
+5. On first successful authorization, Supabase creates the user automatically. On later authorizations, the stable Telegram OIDC subject (`sub`) resolves to the same Supabase user.
+6. Check **Supabase → Authentication → Users** to confirm the account exists. The account's Supabase UUID is the value used for admin authorization; Telegram's username can change and is only display information.
+
+The front end calls `signInWithOAuth({ provider: 'custom:telegram' })` and uses PKCE. Supabase handles the OIDC token validation and callback exchange. See <https://supabase.com/docs/guides/auth/custom-oauth-providers> and <https://core.telegram.org/bots/telegram-login>.
+
+### Troubleshooting
+
+| Error / symptom | What to check |
+|---|---|
+| `provider_disabled` or provider not found | The Supabase custom provider identifier must be exactly `custom:telegram`, and it must be enabled. |
+| Email is required / no email returned | Set **Email optional** / `email_optional` to `true` on the custom provider. Do not request an `email` scope. |
+| `redirect_uri` mismatch / URL not allowed | Add the exact Supabase callback URL to the Telegram Login Widget's redirect URI list. Copy it from the Supabase provider form. |
+| Supabase says redirect URL is not allowed | Add the exact website page (`/account.html` or `/admin.html`) to Supabase **Authentication → URL Configuration**. |
+| Invalid client / unauthorized | Re-check the Telegram Client ID and Client Secret in Supabase, and make sure the issuer is `https://oauth.telegram.org`. |
+| Setup needed on the page | Check that `assets/js/config.js` contains the correct Supabase Project URL and public anon/publishable key, then redeploy. |
+| Login works but admin panel denies access | Add the signed-in user's Supabase UUID to `public.admin_users` using the SQL instructions in section 3. |
+
+If sign-in still fails, capture the exact on-screen error and the browser console error. Redact Client Secrets, access tokens, authorization codes, and API keys before sharing screenshots or logs.
 
 ## 3. Make your Telegram account an admin
 
@@ -125,15 +184,7 @@ Then open <http://localhost:8000>. Add this origin to Supabase redirect URLs and
 
 ## 7. Customer Telegram accounts
 
-The customer account page is available at `/account.html`. The home-page navigation includes an Account link. It uses the same Supabase custom OIDC provider configured above:
-
-- Provider identifier: `custom:telegram`
-- Scopes: `openid profile`
-- Redirect destination: `https://YOUR-DOMAIN/account.html`
-
-Add the exact account page URL pattern to Supabase **Authentication → URL Configuration → Redirect URLs**, for example `https://kardmarket.shop/**` and your Pages preview URL pattern. The Supabase OAuth callback URL must also be registered in Telegram's Login settings, as described in section 2.
-
-The account page displays the Telegram profile claims returned by Supabase and provides sign-out. It does not ask users for their Telegram password or verification code. Telegram's stable account identifier is used by the OIDC identity flow; a Telegram username by itself is not proof of account ownership.
+The customer account page is `/account.html`. It uses the same `custom:telegram` OIDC provider described in section 2. The storefront homepage is gated until the user has a valid Supabase session. Existing projects must run `supabase/require_authenticated_catalog.sql` to disallow anonymous product reads; this migration preserves all products. It displays the Telegram profile claims returned by Supabase and provides sign-out. The Telegram `sub` claim is the stable account identifier; the public username is display information and may change.
 
 ## 8. Customer balances and crypto custody are not enabled
 

@@ -175,8 +175,10 @@ if (!isSupabaseConfigured()) {
     if (error) { showAuth(error.message); return; }
     if (data.session?.user) await checkAdmin(data.session.user);
   });
-  supabase.auth.onAuthStateChange(async (event, session) => {
-    if (event === "SIGNED_IN" && session?.user) await checkAdmin(session.user);
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_IN" && session?.user) {
+      window.setTimeout(() => { checkAdmin(session.user); }, 0);
+    }
     if (event === "SIGNED_OUT") showAuth("You have signed out.");
   });
 }

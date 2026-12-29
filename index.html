@@ -8,9 +8,22 @@
   <title>KARDMARKET — Digital gift cards</title>
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/auth-gate.css">
   <script type="module" src="assets/js/storefront.js"></script>
+  <script type="module" src="assets/js/auth-gate.js"></script>
 </head>
 <body>
+  <section class="auth-gate" id="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-gate-title" aria-describedby="auth-gate-copy">
+    <div class="auth-gate-panel">
+      <a class="auth-gate-brand" href="index.html" aria-label="KARDMARKET"><span class="brand-mark">K</span><span>KARDMARKET</span></a>
+      <p class="auth-gate-eyebrow">CUSTOMER ACCESS / TELEGRAM ID</p>
+      <h1 id="auth-gate-title">A better way to <em>gift.</em></h1>
+      <p class="auth-gate-copy" id="auth-gate-copy">Sign in with Telegram to enter KARDMARKET. New here? Your account is created automatically the first time you authorize Telegram.</p>
+      <button class="auth-gate-button" id="auth-gate-login" type="button"><span>Continue with Telegram</span><span aria-hidden="true">↗</span></button>
+      <p class="auth-gate-status" id="auth-gate-status" role="status" aria-live="polite">Checking your account…</p>
+      <div class="auth-gate-foot"><span>NO EMAIL OR STORE PASSWORD REQUIRED</span><a href="account.html">Account help ↗</a></div>
+    </div>
+  </section>
   <div class="announcement"><span class="announcement-dot"></span><span data-i18n="announcement">Digital gift cards, without the clutter.</span><a href="#how-it-works" data-i18n="learnMore">How it works <span aria-hidden="true">↗</span></a></div>
   <header class="site-header">
     <a class="brand" href="index.html" aria-label="KARDMARKET home"><span class="brand-mark">K</span><span>KARD<span class="brand-light">MARKET</span></span></a>

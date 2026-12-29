@@ -78,18 +78,31 @@ function renderProducts() {
   host.innerHTML = products.length ? products.map(productCard).join("") : `<div class="empty-catalog"><span>✳</span><h3>${escapeHtml(t("empty"))}</h3></div>`;
   host.querySelectorAll(".is-disabled").forEach((link) => link.addEventListener("click", (event) => event.preventDefault()));
 }
+let catalogLoadVersion = 0;
 async function loadProducts() {
+  const loadVersion = ++catalogLoadVersion;
   const supabase = getSupabase();
   if (!supabase) {
-    state.products = demoProducts;
-    const note = document.createElement("p");
-    note.className = "preview-note";
-    note.textContent = t("configNote");
-    $("#product-grid").before(note);
+    state.products = [];
+    $("#product-grid").innerHTML = `<div class="empty-catalog"><span>!</span><h3>Store setup is incomplete.</h3><p>Connect Supabase to load the catalog.</p></div>`;
     renderFilters(); renderProducts();
     return;
   }
+
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (loadVersion !== catalogLoadVersion) return;
+  if (sessionError) {
+    $("#product-grid").innerHTML = `<div class="empty-catalog"><span>!</span><h3>Sign-in check failed.</h3><p>${escapeHtml(sessionError.message)}</p></div>`;
+    return;
+  }
+  if (!sessionData.session?.user) {
+    state.products = [];
+    renderFilters(); renderProducts();
+    return;
+  }
+
   const { data, error } = await supabase.from("products").select("*").eq("is_active", true).order("is_featured", { ascending: false }).order("sort_order", { ascending: true });
+  if (loadVersion !== catalogLoadVersion) return;
   if (error) {
     $("#product-grid").innerHTML = `<div class="empty-catalog"><span>!</span><h3>Catalog could not be loaded.</h3><p>${escapeHtml(error.message)}</p></div>`;
     return;
@@ -113,4 +126,17 @@ const menuToggle = $("#menu-toggle");
 if (menuToggle) menuToggle.addEventListener("click", () => { const expanded = menuToggle.getAttribute("aria-expanded") === "true"; menuToggle.setAttribute("aria-expanded", String(!expanded)); document.querySelector(".main-nav")?.classList.toggle("open", !expanded); });
 setLanguage(state.language);
 setCurrency(state.currency);
+
+const authClient = getSupabase();
+if (authClient) {
+  authClient.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_IN" && session?.user) {
+      window.setTimeout(() => loadProducts(), 0);
+    } else if (event === "SIGNED_OUT") {
+      state.products = [];
+      renderFilters();
+      renderProducts();
+    }
+  });
+}
 loadProducts();

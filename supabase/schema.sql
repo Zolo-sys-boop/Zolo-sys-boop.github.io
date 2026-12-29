@@ -47,12 +47,13 @@ $$;
 revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to anon, authenticated;
 
--- Public users can read active listings. Admin users can also read hidden listings.
+-- Only signed-in customers can read active listings. Admins can also read hidden listings.
 drop policy if exists "products_read_active_or_admin" on public.products;
-create policy "products_read_active_or_admin"
+drop policy if exists "products_read_authenticated_or_admin" on public.products;
+create policy "products_read_authenticated_or_admin"
 on public.products
 for select
-to anon, authenticated
+to authenticated
 using (is_active = true or public.is_admin());
 
 -- All write operations require an authenticated user explicitly listed as an admin.
@@ -81,8 +82,8 @@ using (public.is_admin());
 -- Clients cannot read or write the admin list directly.
 revoke all on public.admin_users from anon, authenticated;
 revoke all on public.products from anon, authenticated;
-grant select on public.products to anon, authenticated;
-grant insert, update, delete on public.products to authenticated;
+revoke select on public.products from anon;
+grant select, insert, update, delete on public.products to authenticated;
 
 -- Keep updated_at current whenever an admin edits a listing.
 create or replace function public.set_updated_at()
