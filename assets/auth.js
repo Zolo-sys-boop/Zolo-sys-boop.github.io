@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
 const SUPABASE_URL  = 'https://zuatzudrswlcbdgfneya.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_nTlaaC4KPSlfRCs9PC6GjA_qBgnve9y';
-const EMAIL_DOMAIN  = 'kardline.app';
+const EMAIL_DOMAIN  = 'gmail.com';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
