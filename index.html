@@ -4,26 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f1e8">
-  <meta name="description" content="KARDMARKET — the official digital gift-card storefront. Contact support through our verified Telegram account.">
-  <link rel="canonical" href="https://zolo-sys-boop.github.io/">
+  <meta name="description" content="KARDMARKET — a considered place to shop digital gift cards.">
   <title>KARDMARKET — Digital gift cards</title>
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/styles.css">
   <link rel="stylesheet" href="assets/css/auth-gate.css">
-  <link rel="stylesheet" href="assets/css/cart.css">
   <script type="module" src="assets/js/storefront.js"></script>
-  <script type="module" src="assets/js/cart.js"></script>
   <script type="module" src="assets/js/auth-gate.js"></script>
+  <script type="module" src="assets/js/balance-badge.js"></script>
 </head>
 <body>
   <section class="auth-gate" id="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-gate-title" aria-describedby="auth-gate-copy">
     <div class="auth-gate-panel">
       <a class="auth-gate-brand" href="index.html" aria-label="KARDMARKET"><span class="brand-mark">K</span><span>KARDMARKET</span></a>
-      <div class="auth-gate-official" aria-label="Official KARDMARKET contact details">
-        <div><span class="auth-gate-official-label">OFFICIAL WEBSITE</span><a href="https://zolo-sys-boop.github.io/" target="_blank" rel="noopener noreferrer">zolo-sys-boop.github.io ↗</a></div>
-        <div><span class="auth-gate-official-label">TELEGRAM SUPPORT</span><a href="https://t.me/KardMarketAdmin" target="_blank" rel="noopener noreferrer">@KardMarketAdmin ↗</a></div>
-        <p>This is the only official KARDMARKET website. Other sites or accounts claiming to represent KARDMARKET are unauthorized and may be scams. Never send money or account details to them.</p>
-      </div>
       <p class="auth-gate-eyebrow">CUSTOMER ACCESS / TELEGRAM ID</p>
       <h1 id="auth-gate-title">A better way to <em>gift.</em></h1>
       <p class="auth-gate-copy" id="auth-gate-copy">Sign in with Telegram to enter KARDMARKET. New here? Your account is created automatically the first time you authorize Telegram.</p>
@@ -32,11 +25,7 @@
       <div class="auth-gate-foot"><span>NO EMAIL OR STORE PASSWORD REQUIRED</span><a href="account.html">Account help ↗</a></div>
     </div>
   </section>
-  <div class="announcement official-announcement" role="region" aria-label="Official KARDMARKET website and support">
-    <div class="official-announcement-site"><span class="announcement-dot"></span><span class="official-kicker">ONLY OFFICIAL WEBSITE</span><a href="https://zolo-sys-boop.github.io/" target="_blank" rel="noopener noreferrer">https://zolo-sys-boop.github.io/</a></div>
-    <p class="official-announcement-warning">Other sites or accounts claiming to be KARDMARKET are unauthorized and may be scams. Never send them money or account details.</p>
-    <a class="official-announcement-telegram" href="https://t.me/KardMarketAdmin" target="_blank" rel="noopener noreferrer"><span>TELEGRAM SUPPORT</span><strong>@KardMarketAdmin ↗</strong></a>
-  </div>
+  <div class="announcement"><span class="announcement-dot"></span><span data-i18n="announcement">Digital gift cards, without the clutter.</span><a href="#how-it-works" data-i18n="learnMore">How it works <span aria-hidden="true">↗</span></a></div>
   <header class="site-header">
     <a class="brand" href="index.html" aria-label="KARDMARKET home"><span class="brand-mark">K</span><span>KARD<span class="brand-light">MARKET</span></span></a>
     <nav class="main-nav" aria-label="Main navigation">
@@ -46,6 +35,7 @@
       <a href="account.html">Account</a>
     </nav>
     <div class="header-tools">
+      <a class="balance-badge hidden" id="balance-badge" href="account.html" title="Your balance"><span class="balance-badge-label">BAL</span><span data-balance-value>$0.00</span></a>
       <label class="sr-only" for="language-select">Language</label>
       <select id="language-select" class="select-small" aria-label="Language">
         <option value="en">EN</option><option value="es">ES</option><option value="pt-BR">PT</option><option value="fr">FR</option><option value="de">DE</option>
@@ -54,7 +44,6 @@
       <select id="currency-select" class="select-small currency-select" aria-label="Currency">
         <option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option><option value="CAD">CAD $</option><option value="AUD">AUD $</option><option value="BRL">BRL R$</option>
       </select>
-      <button class="cart-toggle" id="cart-toggle" type="button" aria-controls="cart-panel" aria-expanded="false">CART <span id="cart-count">0</span></button>
       <a class="admin-link" href="admin.html" data-i18n="admin">Admin</a>
     </div>
     <button class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span></button>
@@ -105,26 +94,7 @@
     <section class="help-section section-wrap" id="help"><div class="help-mark">?</div><div class="help-copy"><p class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="helpEyebrow">NEED A HAND?</span></p><h2 data-i18n="helpTitle">A real person.<br><em>A clear answer.</em></h2><p data-i18n="helpText">Questions about a region, denomination or a listed card? Reach out before you buy.</p></div><div class="help-action"><a class="button button-outline" id="support-link" href="#" target="_blank" rel="noopener"><span data-i18n="contactSupport">Contact support</span><span class="button-arrow">↗</span></a><span data-i18n="supportHours">Support details are configured by the store owner.</span></div></section>
   </main>
 
-  <footer class="site-footer"><a class="brand brand-footer" href="index.html"><span class="brand-mark">K</span><span>KARD<span class="brand-light">MARKET</span></span></a><p data-i18n="footerNote">A focused catalog of digital gift cards.</p><div class="footer-right"><a href="admin.html" data-i18n="ownerAccess">Store owner access</a><span>© <span id="year"></span> KARDMARKET</span></div><div class="footer-official"><span>OFFICIAL SITE <a href="https://zolo-sys-boop.github.io/" target="_blank" rel="noopener noreferrer">zolo-sys-boop.github.io</a></span><span>SUPPORT <a href="https://t.me/KardMarketAdmin" target="_blank" rel="noopener noreferrer">@KardMarketAdmin</a></span><span class="footer-warning">We only operate at the website above. Other sites/accounts claiming to be KARDMARKET are unauthorized.</span></div><p class="legal-note">KARDMARKET is an independent storefront and is not affiliated with Roblox or any other brands shown. Product names and trademarks belong to their respective owners. Gift cards should only be listed and sold where you are authorized to distribute them.</p></footer>
-  <div class="cart-scrim" id="cart-scrim" hidden></div>
-  <aside class="cart-panel" id="cart-panel" aria-label="Shopping cart" aria-hidden="true">
-    <div class="cart-panel-head">
-      <div><span class="cart-kicker">YOUR SELECTION</span><h2>Your cart<span id="cart-heading-count">(0)</span></h2></div>
-      <button class="cart-close" id="cart-close" type="button" aria-label="Close cart">×</button>
-    </div>
-    <div class="cart-items" id="cart-items"><p class="cart-empty">Your cart is empty.</p></div>
-    <div class="cart-panel-bottom">
-      <div class="cart-subtotal"><span>SUBTOTAL</span><strong id="cart-subtotal">$0.00</strong></div>
-      <p class="cart-price-note">Prices are confirmed in USD at checkout. The server recalculates every line before charging your account ledger.</p>
-      <form id="cart-checkout-form" class="cart-checkout-form">
-        <label for="cart-pin">Transaction PIN</label>
-        <input id="cart-pin" type="password" inputmode="numeric" autocomplete="current-password" minlength="6" maxlength="8" pattern="[0-9]{6,8}" placeholder="6–8 digits" required>
-        <button class="button button-dark cart-checkout-button" id="cart-checkout" type="submit">Checkout with account balance <span>↗</span></button>
-        <p class="cart-feedback" id="cart-feedback" role="status" aria-live="polite"></p>
-      </form>
-      <a class="cart-account-link" href="account.html">View account balance & transactions ↗</a>
-    </div>
-  </aside>
+  <footer class="site-footer"><a class="brand brand-footer" href="index.html"><span class="brand-mark">K</span><span>KARD<span class="brand-light">MARKET</span></span></a><p data-i18n="footerNote">A focused catalog of digital gift cards.</p><div class="footer-right"><a href="admin.html" data-i18n="ownerAccess">Store owner access</a><span>© <span id="year"></span> KARDMARKET</span></div><p class="legal-note">KARDMARKET is an independent storefront and is not affiliated with Roblox or any other brands shown. Product names and trademarks belong to their respective owners. Gift cards should only be listed and sold where you are authorized to distribute them.</p></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
