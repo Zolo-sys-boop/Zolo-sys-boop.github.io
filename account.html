@@ -61,7 +61,7 @@
 
         <section class="wallet-section wallet-security-section" id="wallet-security-section">
           <div class="wallet-section-heading"><div><span class="panel-kicker">ACCOUNT SECURITY</span><h2>Transaction PIN</h2></div><span class="wallet-status-tag" id="pin-status">Checking PIN…</span></div>
-          <p class="wallet-help">Use a separate 6–8 digit PIN to authorize withdrawal requests. Your PIN is hashed in Supabase and is never stored in this page.</p>
+          <p class="wallet-help">Use a separate 6–8 digit PIN to authorize purchases and withdrawal requests. Your PIN is hashed in Supabase and is never stored in this page.</p>
           <form id="pin-create-form" class="wallet-form hidden">
             <label>Choose a 6–8 digit PIN<input id="pin-new" type="password" inputmode="numeric" autocomplete="new-password" minlength="6" maxlength="8" pattern="[0-9]{6,8}" required></label>
             <label>Confirm PIN<input id="pin-confirm" type="password" inputmode="numeric" autocomplete="new-password" minlength="6" maxlength="8" pattern="[0-9]{6,8}" required></label>
@@ -132,6 +132,11 @@
             <div><h3>Deposits</h3><div id="customer-deposit-list" class="wallet-record-list"><p class="wallet-muted">No deposit notices yet.</p></div></div>
             <div><h3>Withdrawals</h3><div id="customer-withdrawal-list" class="wallet-record-list"><p class="wallet-muted">No withdrawal requests yet.</p></div></div>
           </div>
+        </section>
+
+        <section class="wallet-section">
+          <div class="wallet-section-heading"><div><span class="panel-kicker">PURCHASE HISTORY</span><h2>My orders</h2></div><button class="text-button" id="refresh-orders" type="button">Refresh ↻</button></div>
+          <div id="customer-order-list" class="wallet-record-list"><p class="wallet-muted">Your purchases will appear here.</p></div>
         </section>
 
         <section class="wallet-section">

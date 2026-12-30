@@ -75,6 +75,13 @@
             <div id="admin-withdrawal-list" class="wallet-record-list"><p class="wallet-muted">Loading withdrawal requests…</p></div>
           </section>
         </section>
+
+        <section class="wallet-section wallet-order-admin">
+          <div class="wallet-section-heading"><div><span class="panel-kicker">04 / SALES</span><h2>Customer orders</h2></div><button class="text-button" id="refresh-orders" type="button">Refresh ↻</button></div>
+          <p class="wallet-help">Orders are charged from the customer's available account balance at checkout. Review each order and fulfil it using your authorized gift-card inventory. Refunds are available only before fulfilment.</p>
+          <div id="admin-order-feedback" class="form-feedback" role="status" aria-live="polite"></div>
+          <div id="admin-order-list" class="wallet-record-list"><p class="wallet-muted">Loading customer orders…</p></div>
+        </section>
       </div>
       <div class="admin-notice" id="admin-notice"><strong>Secure by design.</strong> Product editing and wallet reviews are protected by Supabase administrator checks and database policies. Never approve a deposit from a customer-submitted amount alone.</div>
     </section>
