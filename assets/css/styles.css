@@ -39,6 +39,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .main-nav a, .admin-link { color: #5e6057; font-size: 12px; font-weight: 600; transition: color .2s ease; }
 .main-nav a:hover, .admin-link:hover { color: var(--ink); }
 .header-tools { display: flex; align-items: center; gap: 13px; }
+.balance-badge { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font: 10px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; transition: border-color .2s ease, background .2s ease; }
+.balance-badge:hover { border-color: var(--ink); background: var(--paper-deep); }
+.balance-badge-label { color: #8d8e83; font-size: 8px; letter-spacing: .1em; }
+.balance-badge.hidden { display: none; }
 .select-small { border: 0; border-bottom: 1px solid var(--line); color: var(--ink); background: transparent; padding: 7px 18px 7px 2px; font: 10px var(--mono); cursor: pointer; border-radius: 0; }
 .currency-select { min-width: 80px; }
 .admin-link { padding-left: 17px; border-left: 1px solid var(--line); }
@@ -187,7 +191,6 @@ h1, h2, h3, p { margin-top: 0; }
 .toast { position: fixed; z-index: 20; bottom: 22px; right: 22px; max-width: min(390px, calc(100vw - 44px)); padding: 13px 16px; background: var(--ink); color: white; font-size: 11px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
 .toast.show { opacity: 1; transform: translateY(0); }
 
-/* Admin area */
 .admin-body { min-height: 100vh; }
 .admin-header { width: var(--page); height: 82px; margin: auto; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
 .admin-header-right { display: flex; align-items: center; gap: 27px; }
@@ -271,6 +274,8 @@ h1, h2, h3, p { margin-top: 0; }
   .main-nav { display: none; position: absolute; left: 0; right: 0; top: 71px; padding: 17px; background: var(--paper); border: 1px solid var(--line); flex-direction: column; align-items: flex-start; gap: 17px; box-shadow: 0 12px 20px rgba(0,0,0,.06); }
   .main-nav.open { display: flex; }
   .header-tools { gap: 7px; margin-left: auto; margin-right: 5px; }
+  .balance-badge { padding: 6px 9px; font-size: 9px; }
+  .balance-badge-label { display: none; }
   .select-small { font-size: 8px; padding-right: 11px; }
   .currency-select { min-width: 68px; }
   .admin-link { padding-left: 8px; font-size: 10px; }
@@ -336,8 +341,6 @@ h1, h2, h3, p { margin-top: 0; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-
-/* Customer account */
 .account-workspace { min-height: 300px; }
 .account-dashboard { max-width: 980px; }
 .account-profile-card { display: flex; align-items: center; gap: 18px; padding: 25px; background: #eeebe2; border: 1px solid var(--line); }
