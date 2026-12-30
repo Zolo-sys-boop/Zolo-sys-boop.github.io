@@ -7,8 +7,11 @@ const signedOutPanel = $("#signed-out-panel");
 const dashboard = $("#account-dashboard");
 const authMessage = $("#auth-message");
 const loginButton = $("#telegram-login");
+const COINS = ["BTC", "LTC", "XMR"];
 let currentUser = null;
 let activeAddresses = [];
+let coinBalances = { BTC: 0, LTC: 0, XMR: 0 };
+let assetRates = { BTC: 0, LTC: 0, XMR: 0 };
 
 const money = (cents) => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format((Number(cents) || 0) / 100);
 const cryptoAmount = (value) => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 12 });
@@ -85,10 +88,38 @@ async function signOut() {
 function showWalletError(error, context) {
   const message = error?.message || String(error || "Unknown error");
   const setupHint = /does not exist|schema cache|could not find the function|function .* not found/i.test(message)
-    ? " Run the latest supabase/crypto_wallet.sql in the Supabase SQL Editor, then refresh the API schema."
+    ? " Run the latest supabase/wallet_per_asset.sql in the Supabase SQL Editor, then refresh the API schema."
     : "";
   setText("#wallet-notice", `${context}: ${message}.${setupHint}`);
   $("#wallet-notice").classList.add("wallet-notice-error");
+}
+
+function renderCoinBalances(rows) {
+  coinBalances = { BTC: 0, LTC: 0, XMR: 0 };
+  (rows || []).forEach((row) => {
+    if (COINS.includes(row.asset)) coinBalances[row.asset] = Number(row.balance_cents) || 0;
+  });
+  COINS.forEach((asset) => setText(`#coin-${asset.toLowerCase()}`, money(coinBalances[asset])));
+  const total = COINS.reduce((sum, asset) => sum + coinBalances[asset], 0);
+  setText("#coin-total", money(total));
+  setText("#wallet-available", money(total));
+  updateWithdrawAvailable();
+}
+
+function updateWithdrawAvailable() {
+  const asset = $("#withdraw-asset").value;
+  const cents = coinBalances[asset] || 0;
+  setText("#withdraw-available", `${money(cents)} available in ${asset}`);
+  const input = $("#withdraw-amount");
+  if (input) input.max = (cents / 100).toFixed(2);
+}
+
+function updateDepositEstimate() {
+  const asset = $("#deposit-asset").value;
+  const amount = Number($("#deposit-amount").value);
+  const rate = assetRates[asset] || 0;
+  if (!rate || !Number.isFinite(amount) || amount <= 0) { setText("#deposit-estimate", ""); return; }
+  setText("#deposit-estimate", `≈ ${money(Math.max(1, Math.round(amount * rate * 100)))} credited instantly`);
 }
 
 async function loadWallet() {
@@ -96,13 +127,15 @@ async function loadWallet() {
   $("#wallet-notice").textContent = "Loading your wallet…";
   $("#wallet-notice").classList.remove("wallet-notice-error");
 
-  const [summaryResult, pinResult, addressResult, depositResult, withdrawalResult, ledgerResult] = await Promise.all([
+  const [summaryResult, pinResult, addressResult, depositResult, withdrawalResult, ledgerResult, balancesResult, rateResult] = await Promise.all([
     supabase.rpc("wallet_my_summary"),
     supabase.rpc("wallet_has_pin"),
     supabase.from("wallet_deposit_addresses").select("asset, network_label, address, instructions, is_active").eq("is_active", true),
     supabase.from("wallet_deposit_requests").select("id, asset, amount_crypto, txid, status, verified_credit_cents, review_note, created_at").order("created_at", { ascending: false }).limit(20),
     supabase.from("wallet_withdrawal_requests").select("id, asset, amount_cents, destination_address, status, payout_amount_crypto, payout_txid, review_note, created_at").order("created_at", { ascending: false }).limit(20),
-    supabase.from("wallet_ledger").select("id, entry_type, amount_cents, delta_cents, asset, description, created_at").order("created_at", { ascending: false }).limit(30)
+    supabase.from("wallet_ledger").select("id, entry_type, amount_cents, delta_cents, asset, description, created_at").order("created_at", { ascending: false }).limit(30),
+    supabase.rpc("wallet_my_balances"),
+    supabase.from("wallet_asset_rates").select("asset, usd_per_unit")
   ]);
 
   if (summaryResult.error) {
@@ -111,11 +144,17 @@ async function loadWallet() {
   }
 
   const summary = Array.isArray(summaryResult.data) ? summaryResult.data[0] : summaryResult.data;
-  setText("#wallet-available", money(summary?.available_balance_cents));
   setText("#wallet-deposited", money(summary?.total_deposited_cents));
   setText("#wallet-spent", money(summary?.total_spent_cents));
   setText("#wallet-withdrawn", money(summary?.total_withdrawn_cents));
   setText("#wallet-pending", money(summary?.pending_withdrawal_cents));
+
+  if (balancesResult.error) showWalletError(balancesResult.error, "Could not load coin balances");
+  else renderCoinBalances(balancesResult.data);
+
+  assetRates = { BTC: 0, LTC: 0, XMR: 0 };
+  (rateResult.data || []).forEach((row) => { assetRates[row.asset] = Number(row.usd_per_unit) || 0; });
+  updateDepositEstimate();
 
   if (pinResult.error) {
     showWalletError(pinResult.error, "Could not check transaction PIN status");
@@ -133,8 +172,8 @@ async function loadWallet() {
   renderWithdrawalRequests(withdrawalResult.data || [], withdrawalResult.error);
   renderLedger(ledgerResult.data || [], ledgerResult.error);
 
-  if (!depositResult.error && !withdrawalResult.error && !ledgerResult.error && !pinResult.error && !addressResult.error) {
-    setText("#wallet-notice", "Wallet loaded. Deposit notices require independent manual verification before any balance is credited.");
+  if (!depositResult.error && !withdrawalResult.error && !ledgerResult.error && !pinResult.error && !addressResult.error && !balancesResult.error) {
+    setText("#wallet-notice", "Wallet loaded. Deposits credit instantly; the administrator can reverse an invalid transaction ID.");
   }
 }
 
@@ -146,6 +185,7 @@ function renderDepositAddress() {
   address.textContent = record?.address || "Deposit address not configured.";
   copy.disabled = !record?.address;
   setText("#deposit-instructions", record ? `${record.network_label}: ${record.instructions || "Send only the selected asset on the correct network."}` : "The administrator must configure a public receiving address for this asset.");
+  updateDepositEstimate();
 }
 
 function statusTag(status) {
@@ -185,8 +225,8 @@ async function submitDeposit(event) {
   event.preventDefault();
   const button = $("#deposit-submit");
   button.disabled = true;
-  setFeedback("#deposit-feedback", "Submitting deposit notice…");
-  const { data, error } = await supabase.rpc("wallet_submit_deposit", {
+  setFeedback("#deposit-feedback", "Submitting deposit…");
+  const { error } = await supabase.rpc("wallet_submit_deposit", {
     p_asset: $("#deposit-asset").value,
     p_amount_crypto: Number($("#deposit-amount").value),
     p_txid: $("#deposit-txid").value.trim(),
@@ -196,7 +236,7 @@ async function submitDeposit(event) {
   button.disabled = false;
   if (error) { setFeedback("#deposit-feedback", error.message, true); return; }
   $("#deposit-form").reset();
-  setFeedback("#deposit-feedback", `Deposit notice submitted (${data}). It remains pending until verified by an administrator.`);
+  setFeedback("#deposit-feedback", "Deposit credited to your balance.");
   renderDepositAddress();
   await loadWallet();
 }
@@ -207,17 +247,23 @@ async function submitWithdrawal(event) {
     setFeedback("#withdraw-feedback", "Set up your transaction PIN before requesting a withdrawal.", true);
     return;
   }
+  const asset = $("#withdraw-asset").value;
   const usd = Number($("#withdraw-amount").value);
   if (!Number.isFinite(usd) || usd <= 0 || usd * 100 > Number.MAX_SAFE_INTEGER) {
     setFeedback("#withdraw-feedback", "Enter a valid USD amount.", true);
+    return;
+  }
+  const cents = Math.round(usd * 100);
+  if (cents > (coinBalances[asset] || 0)) {
+    setFeedback("#withdraw-feedback", `Not enough ${asset} balance.`, true);
     return;
   }
   const button = $("#withdraw-submit");
   button.disabled = true;
   setFeedback("#withdraw-feedback", "Submitting withdrawal request…");
   const { data, error } = await supabase.rpc("wallet_request_withdrawal", {
-    p_asset: $("#withdraw-asset").value,
-    p_amount_cents: Math.round(usd * 100),
+    p_asset: asset,
+    p_amount_cents: cents,
     p_destination_address: $("#withdraw-address").value.trim(),
     p_pin: $("#withdraw-pin").value,
     p_customer_note: $("#withdraw-note").value.trim()
@@ -299,6 +345,8 @@ async function copyDepositAddress() {
 loginButton.addEventListener("click", beginTelegramLogin);
 $("#sign-out").addEventListener("click", signOut);
 $("#deposit-asset").addEventListener("change", renderDepositAddress);
+$("#deposit-amount").addEventListener("input", updateDepositEstimate);
+$("#withdraw-asset").addEventListener("change", updateWithdrawAvailable);
 $("#copy-deposit-address").addEventListener("click", copyDepositAddress);
 $("#deposit-form").addEventListener("submit", submitDeposit);
 $("#withdraw-form").addEventListener("submit", submitWithdrawal);
