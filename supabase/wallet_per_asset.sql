@@ -1,11 +1,40 @@
+-- KARDMARKET wallet, per-asset balances and asset rates
+-- Run in Supabase SQL Editor AFTER supabase/crypto_wallet.sql.
+-- Safe to re-run. Does not touch wallet_deposit_addresses.
+--
+-- Behaviour change: wallet_submit_deposit() credits instantly at the rates in
+-- wallet_asset_rates (BTC/LTC/XMR). Set real rates below, or see the note at the
+-- bottom to go back to manual approval.
+
 begin;
 
+-- 0. Prerequisites ------------------------------------------------------------
+create extension if not exists pgcrypto with schema extensions;
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+do $$
+begin
+  if to_regclass('public.wallet_ledger') is null
+     or to_regclass('public.wallet_deposit_requests') is null
+     or to_regclass('public.wallet_withdrawal_requests') is null
+     or to_regclass('public.wallet_deposit_addresses') is null
+     or to_regclass('public.wallet_pin_credentials') is null then
+    raise exception 'Wallet tables are missing. Run supabase/crypto_wallet.sql first, then re-run this file.';
+  end if;
+  if to_regprocedure('private.verify_wallet_pin(uuid,text)') is null then
+    raise exception 'private.verify_wallet_pin() is missing. Run supabase/crypto_wallet.sql first, then re-run this file.';
+  end if;
+end $$;
+
+-- 1. Rates --------------------------------------------------------------------
 create table if not exists public.wallet_asset_rates (
   asset text primary key check (asset in ('BTC', 'LTC', 'XMR')),
   usd_per_unit numeric(20,2) not null check (usd_per_unit > 0),
   updated_at timestamptz not null default now()
 );
 
+-- Placeholder rates: UPDATE THESE to real prices before accepting deposits.
 insert into public.wallet_asset_rates (asset, usd_per_unit) values
   ('BTC', 90000), ('LTC', 110), ('XMR', 320)
 on conflict (asset) do nothing;
@@ -23,6 +52,7 @@ create policy wallet_rates_admin on public.wallet_asset_rates
 grant select on public.wallet_asset_rates to authenticated;
 grant insert, update, delete on public.wallet_asset_rates to authenticated;
 
+-- 2. Ledger entry types -------------------------------------------------------
 do $$
 declare c record;
 begin
@@ -42,15 +72,16 @@ alter table public.wallet_ledger add constraint wallet_ledger_entry_type_check
 
 alter table public.wallet_ledger add constraint wallet_ledger_delta_check
   check (
-    (entry_type = 'deposit_credit' and delta_cents = amount_cents)
+    (entry_type = 'deposit_credit'   and delta_cents =  amount_cents)
     or (entry_type = 'deposit_reversal' and delta_cents = -amount_cents)
-    or (entry_type = 'purchase_debit' and delta_cents = -amount_cents)
+    or (entry_type = 'purchase_debit'   and delta_cents = -amount_cents)
     or (entry_type = 'withdrawal_reserve' and delta_cents = -amount_cents)
-    or (entry_type = 'withdrawal_release' and delta_cents = amount_cents)
-    or (entry_type = 'withdrawal_paid' and delta_cents = 0)
-    or (entry_type = 'admin_adjust' and delta_cents <> 0)
+    or (entry_type = 'withdrawal_release' and delta_cents =  amount_cents)
+    or (entry_type = 'withdrawal_paid'    and delta_cents = 0)
+    or (entry_type = 'admin_adjust'       and delta_cents <> 0)
   );
 
+-- 3. Customer functions -------------------------------------------------------
 create or replace function public.wallet_submit_deposit(
   p_asset text,
   p_amount_crypto numeric,
@@ -157,6 +188,7 @@ begin
 end;
 $$;
 
+-- 4. Balance readers (these are the ones the wallet page calls) ----------------
 create or replace function public.wallet_my_balances()
 returns table (asset text, balance_cents bigint)
 language sql
@@ -182,6 +214,7 @@ as $$
   from public.wallet_ledger where user_id = auth.uid();
 $$;
 
+-- 5. Admin functions ----------------------------------------------------------
 create or replace function public.wallet_admin_adjust_balance(
   p_user_id uuid,
   p_asset text,
@@ -241,18 +274,22 @@ begin
 end;
 $$;
 
+-- 6. Privileges ---------------------------------------------------------------
 revoke all on function public.wallet_submit_deposit(text, numeric, text, bigint, text) from public, anon;
 revoke all on function public.wallet_request_withdrawal(text, bigint, text, text, text) from public, anon;
-revoke all on function public.wallet_my_balances() from public, anon;
-revoke all on function public.wallet_my_total_cents() from public, anon;
+revoke all on function public.wallet_my_balances()     from public, anon;
+revoke all on function public.wallet_my_total_cents()  from public, anon;
 revoke all on function public.wallet_admin_adjust_balance(uuid, text, bigint, text) from public, anon;
 revoke all on function public.wallet_admin_reverse_deposit(uuid, text) from public, anon;
 
 grant execute on function public.wallet_submit_deposit(text, numeric, text, bigint, text) to authenticated;
 grant execute on function public.wallet_request_withdrawal(text, bigint, text, text, text) to authenticated;
-grant execute on function public.wallet_my_balances() to authenticated;
+grant execute on function public.wallet_my_balances()    to authenticated;
 grant execute on function public.wallet_my_total_cents() to authenticated;
 grant execute on function public.wallet_admin_adjust_balance(uuid, text, bigint, text) to authenticated;
 grant execute on function public.wallet_admin_reverse_deposit(uuid, text) to authenticated;
 
 commit;
+
+-- Reload PostgREST so the new functions are visible immediately.
+notify pgrst, 'reload schema';
