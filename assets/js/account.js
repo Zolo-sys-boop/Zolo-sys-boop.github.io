@@ -88,7 +88,7 @@ async function signOut() {
 function showWalletError(error, context) {
   const message = error?.message || String(error || "Unknown error");
   const setupHint = /does not exist|schema cache|could not find the function|function .* not found/i.test(message)
-    ? " Run the latest supabase/wallet_per_asset.sql in the Supabase SQL Editor, then refresh the API schema."
+    ? " Run the latest supabase/storefront_cart.sql in the Supabase SQL Editor, then refresh the API schema."
     : "";
   setText("#wallet-notice", `${context}: ${message}.${setupHint}`);
   $("#wallet-notice").classList.add("wallet-notice-error");
@@ -127,7 +127,7 @@ async function loadWallet() {
   $("#wallet-notice").textContent = "Loading your wallet…";
   $("#wallet-notice").classList.remove("wallet-notice-error");
 
-  const [summaryResult, pinResult, addressResult, depositResult, withdrawalResult, ledgerResult, balancesResult, rateResult] = await Promise.all([
+  const [summaryResult, pinResult, addressResult, depositResult, withdrawalResult, ledgerResult, balancesResult, rateResult, orderResult] = await Promise.all([
     supabase.rpc("wallet_my_summary"),
     supabase.rpc("wallet_has_pin"),
     supabase.from("wallet_deposit_addresses").select("asset, network_label, address, instructions, is_active").eq("is_active", true),
@@ -135,7 +135,8 @@ async function loadWallet() {
     supabase.from("wallet_withdrawal_requests").select("id, asset, amount_cents, destination_address, status, payout_amount_crypto, payout_txid, review_note, created_at").order("created_at", { ascending: false }).limit(20),
     supabase.from("wallet_ledger").select("id, entry_type, amount_cents, delta_cents, asset, description, created_at").order("created_at", { ascending: false }).limit(30),
     supabase.rpc("wallet_my_balances"),
-    supabase.from("wallet_asset_rates").select("asset, usd_per_unit")
+    supabase.from("wallet_asset_rates").select("asset, usd_per_unit"),
+    supabase.from("orders").select("id, asset, total_cents, status, created_at, order_items(name, qty, unit_price_cents)").order("created_at", { ascending: false }).limit(20)
   ]);
 
   if (summaryResult.error) {
@@ -171,6 +172,7 @@ async function loadWallet() {
   renderDepositRequests(depositResult.data || [], depositResult.error);
   renderWithdrawalRequests(withdrawalResult.data || [], withdrawalResult.error);
   renderLedger(ledgerResult.data || [], ledgerResult.error);
+  renderOrders(orderResult.data || [], orderResult.error);
 
   if (!depositResult.error && !withdrawalResult.error && !ledgerResult.error && !pinResult.error && !addressResult.error && !balancesResult.error) {
     setText("#wallet-notice", "Wallet loaded. Deposits credit instantly; the administrator can reverse an invalid transaction ID.");
@@ -215,6 +217,18 @@ function renderLedger(rows, error) {
     const change = delta > 0 ? `+${money(delta)}` : delta < 0 ? `−${money(Math.abs(delta))}` : money(0);
     return `<tr><td>${dateText(row.created_at)}</td><td>${escapeHtml(row.description || row.entry_type.replaceAll("_", " "))}</td><td>${escapeHtml(row.asset || "USD")}</td><td class="${delta >= 0 ? "wallet-positive" : "wallet-negative"}">${change}</td></tr>`;
   }).join("");
+}
+
+function renderOrders(rows, error) {
+  const host = $("#customer-order-list");
+  if (!host) return;
+  if (error) { host.textContent = `Could not load orders: ${error.message}`; return; }
+  if (!rows.length) { host.textContent = "No orders yet."; return; }
+  host.innerHTML = rows.map((row) => `<article class="wallet-record">
+    <div class="wallet-record-top"><strong>${escapeHtml(String(row.id).slice(0, 8))} · ${money(row.total_cents)}</strong>${statusTag(row.status)}</div>
+    <small>${dateText(row.created_at)} · paid in ${escapeHtml(row.asset)}</small>
+    <small>${(row.order_items || []).map((item) => `${escapeHtml(item.name)} ×${item.qty}`).join(" · ")}</small>
+  </article>`).join("");
 }
 
 function escapeHtml(value = "") {
@@ -355,6 +369,7 @@ $("#pin-change-form").addEventListener("submit", changePin);
 $("#pin-recovery-form").addEventListener("submit", resetPin);
 $("#copy-recovery").addEventListener("click", copyRecovery);
 $("#refresh-wallet").addEventListener("click", loadWallet);
+$("#refresh-orders").addEventListener("click", loadWallet);
 
 if (!isSupabaseConfigured()) {
   loginButton.disabled = true;
