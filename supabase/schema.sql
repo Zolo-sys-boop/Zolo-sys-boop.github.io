@@ -20,6 +20,8 @@ create table if not exists public.products (
   updated_at timestamptz not null default now()
 );
 
+alter table public.products alter column is_active set default false;
+
 create table if not exists public.admin_users (
   user_id uuid primary key references auth.users(id) on delete cascade,
   created_at timestamptz not null default now()
