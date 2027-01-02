@@ -264,7 +264,9 @@ begin
     raise exception 'Payment is not finished';
   end if;
 
-  if lower(coalesce(p_price_currency, '')) <> 'usd'
+  if p_price_amount is null
+     or p_price_amount <= 0
+     or lower(coalesce(p_price_currency, '')) <> 'usd'
      or pg_catalog.round(p_price_amount * 100)::bigint <> v_topup.amount_cents then
     raise exception 'Verified payment amount does not match the requested amount';
   end if;
