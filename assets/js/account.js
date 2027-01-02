@@ -63,17 +63,21 @@ function renderInquiries(rows) {
 async function loadInquiries() {
   if (!supabase || !inquiryList) return;
   inquiryList.innerHTML = '<p class="inquiry-empty">Loading your enquiries…</p>';
-  const { data, error } = await supabase
-    .from("product_inquiries")
-    .select("id,product_name,product_region,product_price_cents,customer_message,status,admin_reply,created_at")
-    .order("created_at", { ascending: false })
-    .limit(50);
+  try {
+    const { data, error } = await supabase
+      .from("product_inquiries")
+      .select("id,product_name,product_region,product_price_cents,customer_message,status,admin_reply,created_at")
+      .order("created_at", { ascending: false })
+      .limit(50);
 
-  if (error) {
-    inquiryList.innerHTML = '<p class="inquiry-empty error-text">Could not load enquiries. The product enquiry migration may not be installed.</p>';
-    return;
+    if (error) {
+      inquiryList.innerHTML = '<p class="inquiry-empty error-text">Could not load enquiries. The product enquiry migration may not be installed.</p>';
+      return;
+    }
+    renderInquiries(Array.isArray(data) ? data : []);
+  } catch {
+    inquiryList.innerHTML = '<p class="inquiry-empty error-text">The enquiry service could not be reached. Check your connection and refresh.</p>';
   }
-  renderInquiries(Array.isArray(data) ? data : []);
 }
 
 function setTopupFeedback(message, isError = false) {
@@ -137,7 +141,7 @@ function renderTopups(rows) {
 function renderCodes(codes) {
   return codes.map((item) =>
     '<article class="delivered-code">' +
-      '<span>GIFT CARD ' + item.item + '</span>' +
+      '<span>GIFT CARD ' + escapeHtml(item.item ?? "") + '</span>' +
       '<strong>' + escapeHtml(item.productName) + '</strong>' +
       '<code>' + escapeHtml(item.code) + '</code>' +
       '<button type="button" class="text-button copy-account-code" data-code="' + escapeHtml(item.code) + '">Copy code</button>' +
@@ -148,14 +152,18 @@ function renderCodes(codes) {
 async function revealOrder(orderId, output) {
   output.classList.remove("hidden");
   output.innerHTML = '<p class="inquiry-empty">Retrieving your code…</p>';
-  const { data, error } = await supabase.functions.invoke("reveal-order-codes", {
-    body: { orderId }
-  });
-  if (error || !Array.isArray(data?.codes) || !data.codes.length) {
-    output.innerHTML = '<p class="inquiry-empty error-text">Code could not be revealed. Refresh and try again, or contact support with this order ID.</p>';
-    return;
+  try {
+    const { data, error } = await supabase.functions.invoke("reveal-order-codes", {
+      body: { orderId }
+    });
+    if (error || !Array.isArray(data?.codes) || !data.codes.length) {
+      output.innerHTML = '<p class="inquiry-empty error-text">Code could not be revealed. Refresh and try again, or contact support with this order ID.</p>';
+      return;
+    }
+    output.innerHTML = renderCodes(data.codes);
+  } catch {
+    output.innerHTML = '<p class="inquiry-empty error-text">The code service could not be reached. Check your connection and try again.</p>';
   }
-  output.innerHTML = renderCodes(data.codes);
 }
 
 function renderOrders(rows) {
@@ -185,28 +193,34 @@ function renderOrders(rows) {
 async function loadWalletData() {
   if (!supabase) return;
 
-  const { data: balance, error: balanceError } = await supabase.rpc("wallet_my_balance_cents");
   const balanceNode = document.getElementById("wallet-balance");
-  if (balanceNode) balanceNode.textContent = balanceError ? "Unavailable" : money(balance);
+  try {
+    const { data: balance, error: balanceError } = await supabase.rpc("wallet_my_balance_cents");
+    if (balanceNode) balanceNode.textContent = balanceError ? "Unavailable" : money(balance);
 
-  const [topupResult, orderResult] = await Promise.all([
-    supabase.from("wallet_topups")
-      .select("id,amount_cents,pay_currency,status,pay_amount,pay_address,expiration_estimate_date,created_at")
-      .order("created_at", { ascending: false })
-      .limit(20),
-    supabase.from("digital_orders")
-      .select("id,product_name,quantity,total_cents,status,created_at")
-      .order("created_at", { ascending: false })
-      .limit(30)
-  ]);
+    const [topupResult, orderResult] = await Promise.all([
+      supabase.from("wallet_topups")
+        .select("id,amount_cents,pay_currency,status,pay_amount,pay_address,expiration_estimate_date,created_at")
+        .order("created_at", { ascending: false })
+        .limit(20),
+      supabase.from("digital_orders")
+        .select("id,product_name,quantity,total_cents,status,created_at")
+        .order("created_at", { ascending: false })
+        .limit(30)
+    ]);
 
-  if (topupResult.error) {
-    if (topupHistory) topupHistory.innerHTML = '<p class="inquiry-empty error-text">Top-up history is unavailable. The wallet migration may not be installed.</p>';
-  } else renderTopups(topupResult.data || []);
+    if (topupResult.error) {
+      if (topupHistory) topupHistory.innerHTML = '<p class="inquiry-empty error-text">Top-up history is unavailable. The wallet migration may not be installed.</p>';
+    } else renderTopups(topupResult.data || []);
 
-  if (orderResult.error) {
-    if (orderHistory) orderHistory.innerHTML = '<p class="inquiry-empty error-text">Order history is unavailable. The wallet and inventory migration may not be installed.</p>';
-  } else renderOrders(orderResult.data || []);
+    if (orderResult.error) {
+      if (orderHistory) orderHistory.innerHTML = '<p class="inquiry-empty error-text">Order history is unavailable. The wallet and inventory migration may not be installed.</p>';
+    } else renderOrders(orderResult.data || []);
+  } catch {
+    if (balanceNode) balanceNode.textContent = "Unavailable";
+    if (topupHistory) topupHistory.innerHTML = '<p class="inquiry-empty error-text">Account data could not be reached. Check your connection and refresh.</p>';
+    if (orderHistory) orderHistory.innerHTML = '<p class="inquiry-empty error-text">Account data could not be reached. Check your connection and refresh.</p>';
+  }
 }
 
 async function invokeErrorMessage(error, data, fallback) {
@@ -300,13 +314,15 @@ async function beginLogin() {
   loginButton.disabled = true;
   setMessage("Connecting to Telegram…");
   const redirectTo = window.location.origin + window.location.pathname;
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: CONFIG.TELEGRAM_PROVIDER,
-    options: { redirectTo, scopes: "openid profile" }
-  });
-  if (error) {
+  try {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: CONFIG.TELEGRAM_PROVIDER,
+      options: { redirectTo, scopes: "openid profile" }
+    });
+    if (error) throw error;
+  } catch (error) {
     loginButton.disabled = false;
-    setMessage("Telegram sign-in could not start: " + error.message, true);
+    setMessage("Telegram sign-in could not start: " + (error?.message || "Check your connection and try again."), true);
   }
 }
 

@@ -23,7 +23,7 @@ function renderFilters() {
   host.innerHTML = '<span class="label">FILTER</span>' + ["all", ...brands()].map((brand) => {
     const active = state.filter === brand ? "active" : "";
     const label = brand === "all" ? "All items" : brand;
-    return '<button class="filter-button ' + active + '" type="button" data-filter="' + escapeHtml(brand) + '">' + escapeHtml(label) + '</button>';
+    return '<button class="filter-button ' + active + '" type="button" data-filter="' + escapeHtml(brand) + '" aria-pressed="' + (state.filter === brand ? "true" : "false") + '">' + escapeHtml(label) + '</button>';
   }).join("");
 
   host.querySelectorAll("button[data-filter]").forEach((button) => {
@@ -119,7 +119,7 @@ function closeBuyDialog() {
 
 function renderDeliveredCodes(codes) {
   return codes.map((item) =>
-    '<article class="delivered-code"><div><span>GIFT CARD ' + item.item + '</span><strong>' + escapeHtml(item.productName) + '</strong></div>' +
+    '<article class="delivered-code"><div><span>GIFT CARD ' + escapeHtml(item.item ?? "") + '</span><strong>' + escapeHtml(item.productName) + '</strong></div>' +
     '<code>' + escapeHtml(item.code) + '</code><button type="button" class="text-button copy-gift-code" data-code="' + escapeHtml(item.code) + '">Copy code</button></article>'
   ).join("");
 }
@@ -146,15 +146,22 @@ async function purchaseSelectedProduct(event) {
   button.disabled = true;
   setBuyFeedback("Checking your balance and reserving stock…");
 
-  const { data: orderId, error } = await supabase.rpc("wallet_purchase_product", {
-    p_product_id: product.id,
-    p_quantity: quantity,
-    p_request_key: requestKey,
-  });
-
-  if (error || !orderId) {
+  let orderId;
+  try {
+    const result = await supabase.rpc("wallet_purchase_product", {
+      p_product_id: product.id,
+      p_quantity: quantity,
+      p_request_key: requestKey,
+    });
+    if (result.error || !result.data) {
+      button.disabled = false;
+      setBuyFeedback(result.error?.message || "Purchase could not be completed.", true);
+      return;
+    }
+    orderId = result.data;
+  } catch (error) {
     button.disabled = false;
-    setBuyFeedback(error?.message || "Purchase could not be completed.", true);
+    setBuyFeedback(error?.message || "The purchase request could not reach the store. Please retry; the same request key is retained to prevent a duplicate charge.", true);
     return;
   }
 
@@ -164,82 +171,98 @@ async function purchaseSelectedProduct(event) {
   $("#buy-delivery-codes").innerHTML = '<p class="inquiry-feedback">Retrieving your gift-card code…</p>';
   $("#buy-order-reference").textContent = "Order " + orderId;
 
-  const { data: delivery, error: deliveryError } = await supabase.functions.invoke("reveal-order-codes", {
-    body: { orderId },
-  });
+  try {
+    const { data: delivery, error: deliveryError } = await supabase.functions.invoke("reveal-order-codes", {
+      body: { orderId },
+    });
 
-  if (deliveryError || !Array.isArray(delivery?.codes) || !delivery.codes.length) {
+    if (deliveryError || !Array.isArray(delivery?.codes) || !delivery.codes.length) {
+      $("#buy-delivery-codes").innerHTML =
+        '<p class="inquiry-feedback error">Your purchase is complete, but the code could not be displayed right now. Open Account → Your digital orders and try View codes again. Contact support with the order ID if the problem continues.</p>';
+    } else {
+      $("#buy-delivery-codes").innerHTML = renderDeliveredCodes(delivery.codes);
+    }
+  } catch {
     $("#buy-delivery-codes").innerHTML =
-      '<p class="inquiry-feedback error">Your purchase is complete, but the code could not be displayed right now. Open Account → Your digital orders and try View codes again. Contact support with the order ID if the problem continues.</p>';
-  } else {
-    $("#buy-delivery-codes").innerHTML = renderDeliveredCodes(delivery.codes);
+      '<p class="inquiry-feedback error">Your purchase is complete, but delivery details could not be loaded. Open Account → Your digital orders and try View codes again.</p>';
   }
 
   if (await loadStockCounts()) renderProducts();
 }
 
 async function loadStockCounts() {
-  if (!supabase || !state.products.length) return true;
+  if (!supabase) return true;
+  if (!state.products.length) {
+    state.stockCounts.clear();
+    return true;
+  }
+
   const productIds = state.products.map((product) => product.id);
-  const { data, error } = await supabase.rpc("get_public_product_stock_counts", {
-    p_product_ids: productIds,
-  });
-  if (error) {
-    state.stockCounts = new Map();
+  try {
+    const { data, error } = await supabase.rpc("get_public_product_stock_counts", {
+      p_product_ids: productIds,
+    });
+    if (error) throw error;
+    state.stockCounts = new Map((data || []).map((row) => [row.product_id, Number(row.available_count) || 0]));
+    return true;
+  } catch {
+    state.stockCounts.clear();
     const host = $("#product-grid");
     if (host) host.innerHTML = '<div class="state"><strong>Inventory service is not ready.</strong>Run the wallet and inventory database migration before publishing this catalog.</div>';
     return false;
   }
-  state.stockCounts = new Map((data || []).map((row) => [row.product_id, Number(row.available_count) || 0]));
-  return true;
 }
 
 async function loadProducts() {
   const host = $("#product-grid");
   if (!host) return;
 
-  if (!supabase || !isSupabaseConfigured()) {
-    host.innerHTML = '<div class="state"><strong>Store setup incomplete.</strong>The owner must connect the Supabase project.</div>';
-    return;
+  try {
+    if (!supabase || !isSupabaseConfigured()) {
+      host.innerHTML = '<div class="state"><strong>Store setup incomplete.</strong>The owner must connect the Supabase project.</div>';
+      return;
+    }
+  
+    const sessionResult = await supabase.auth.getSession();
+    if (sessionResult.error) {
+      host.innerHTML = '<div class="state"><strong>Sign-in could not be checked.</strong>' + escapeHtml(sessionResult.error.message) + '</div>';
+      return;
+    }
+    if (!sessionResult.data.session?.user) {
+      host.innerHTML = '<div class="state"><strong>Sign in to browse.</strong>Use the Telegram sign-in panel.</div>';
+      return;
+    }
+  
+    const { data, error } = await supabase
+      .from("products")
+      .select("id,name,brand,description,denomination,price_usd,region,badge,stock_status,is_featured,sort_order")
+      .eq("is_active", true)
+      .order("is_featured", { ascending: false })
+      .order("sort_order", { ascending: true });
+  
+    if (error) {
+      host.innerHTML = '<div class="state"><strong>Catalog could not load.</strong>' + escapeHtml(error.message) + '</div>';
+      return;
+    }
+  
+    state.products = Array.isArray(data) ? data : [];
+    if (!state.products.some((item) => item.brand === state.filter)) state.filter = "all";
+    if (!(await loadStockCounts())) return;
+    renderFilters();
+    renderProducts();
+  } catch (error) {
+    host.innerHTML = '<div class="state"><strong>The catalog could not be reached.</strong>' + escapeHtml(error?.message || "Check your connection and refresh.") + '</div>';
   }
-
-  const sessionResult = await supabase.auth.getSession();
-  if (sessionResult.error) {
-    host.innerHTML = '<div class="state"><strong>Sign-in could not be checked.</strong>' + escapeHtml(sessionResult.error.message) + '</div>';
-    return;
-  }
-  if (!sessionResult.data.session?.user) {
-    host.innerHTML = '<div class="state"><strong>Sign in to browse.</strong>Use the Telegram sign-in panel.</div>';
-    return;
-  }
-
-  const { data, error } = await supabase
-    .from("products")
-    .select("id,name,brand,description,denomination,price_usd,region,badge,stock_status,is_featured,sort_order")
-    .eq("is_active", true)
-    .order("is_featured", { ascending: false })
-    .order("sort_order", { ascending: true });
-
-  if (error) {
-    host.innerHTML = '<div class="state"><strong>Catalog could not load.</strong>' + escapeHtml(error.message) + '</div>';
-    return;
-  }
-
-  state.products = Array.isArray(data) ? data : [];
-  if (!state.products.some((item) => item.brand === state.filter)) state.filter = "all";
-  if (!(await loadStockCounts())) return;
-  renderFilters();
-  renderProducts();
 }
-
 document.addEventListener("click", async (event) => {
-  const buyButton = event.target.closest("[data-buy]");
+  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+  const buyButton = target?.closest("[data-buy]");
   if (buyButton) {
     openBuyDialog(buyButton.dataset.buy);
     return;
   }
 
-  const copyButton = event.target.closest(".copy-gift-code");
+  const copyButton = target?.closest(".copy-gift-code");
   if (copyButton) {
     const code = copyButton.dataset.code || "";
     try {
