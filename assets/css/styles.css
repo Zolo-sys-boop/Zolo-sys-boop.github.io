@@ -384,3 +384,28 @@ h1, h2, h3, p { margin-top: 0; }
 @media (max-width: 650px) {
   .customer-inquiry-top { flex-direction: column; }
 }
+
+
+/* Admin product-enquiry inbox */
+.inquiry-admin-panel { margin-top: 36px; padding: 24px; border: 1px solid var(--line); background: #eeebe2; }
+.inquiry-admin-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
+.inquiry-admin-heading h2 { margin: 7px 0 0; font-size: 25px; letter-spacing: -.05em; }
+.inquiry-admin-heading h2 span { color: #898b80; font: 10px var(--mono); vertical-align: middle; }
+.inquiry-admin-help { max-width: 700px; color: #77796e; font-size: 10px; line-height: 1.7; }
+.admin-inquiry-list { display: grid; gap: 12px; margin-top: 15px; }
+.admin-inquiry-card { padding: 17px; border: 1px solid #d8d4c8; background: #f8f6ef; }
+.admin-inquiry-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
+.admin-inquiry-card-top h3 { margin: 5px 0 0; font-size: 16px; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.admin-inquiry-meta { margin: 7px 0 0; color: #85867c; font: 8px/1.5 var(--mono); overflow-wrap: anywhere; }
+.admin-inquiry-message { margin-top: 12px; padding: 11px 12px; border-left: 2px solid #c8d68f; background: #efede4; color: #55574f; font-size: 10px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-inquiry-controls { display: grid; grid-template-columns: minmax(140px,.35fr) minmax(220px,1fr) auto; gap: 12px; align-items: end; margin-top: 14px; }
+.admin-inquiry-controls label { display: block; color: #66685e; font: 8px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.admin-inquiry-controls select, .admin-inquiry-controls textarea { width: 100%; display: block; margin-top: 6px; padding: 9px 10px; border: 1px solid #d8d4c8; background: white; color: var(--ink); font: 10px var(--sans); }
+.admin-inquiry-controls textarea { resize: vertical; line-height: 1.5; }
+.admin-inquiry-controls .button { min-height: 37px; padding: 0 12px; gap: 10px; white-space: nowrap; }
+.admin-inquiry-controls .button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 760px) {
+  .inquiry-admin-panel { padding: 16px; }
+  .admin-inquiry-controls { grid-template-columns: 1fr; }
+  .admin-inquiry-controls .button { justify-self: start; }
+}
