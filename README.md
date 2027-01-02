@@ -1,98 +1,169 @@
-# KARDMARKET — Digital-goods catalog
+# KARDMARKET — Digital-goods store
 
-A static catalog with Telegram sign-in and a protected Supabase product-management panel.
+A Telegram-authenticated digital-goods storefront with Supabase product management, a verified crypto top-up flow, a USD-cent account ledger, encrypted gift-card inventory and immediate digital delivery.
 
 ## Included
 
-- Responsive public catalog of legitimate digital gift cards and digital goods.
+- Responsive catalog of legitimate digital gift cards and digital goods.
 - Telegram OpenID Connect sign-in through Supabase.
-- Customer profile page.
-- Admin panel at `/admin.html` for adding, editing, hiding, featuring and deleting listings.
-- Supabase Row Level Security. Only user IDs in `public.admin_users` can write product listings.
-- Product enquiry links to the configured support Telegram account.
+- Customer account with available USD balance, top-up history, purchase history and product enquiry history.
+- BTC, LTC and XMR top-ups through NOWPayments.
+- Signed IPN verification and independent payment-status lookup before a top-up is credited.
+- Immutable account ledger; browser clients cannot directly add or edit balances.
+- Atomic checkout: database verifies product price, balance and stock, debits the ledger and allocates inventory in one transaction.
+- Encrypted gift-card code storage and buyer-only code reveal after checkout.
+- Admin panel for product listings, incoming enquiries, encrypted code stock, and read-only customer balance/top-up/order activity.
+- Row Level Security. Only explicitly approved administrators can change product listings or review customer-wide information.
 
 ## Important scope
 
-This build is a catalog and product-enquiry site. It does **not** accept cryptocurrency or card payments, hold customer balances, credit deposits, process withdrawals, deliver codes, or automatically fulfil orders. Product enquiry is not a completed purchase.
+Only list authentic products and gift-card codes that the store is authorized to distribute. The site does not support customer withdrawals in this release. The admin panel does not offer manual balance edits. The new wallet starts with a zero balance; old wallet ledger balances are **not** automatically transferred. Reconcile historical payments and liabilities separately before deciding whether any customer should receive a credit in the new ledger.
 
-Only list authentic products you are authorized to distribute. Do not publish demo inventory until it has been verified and you have a real fulfilment process. Before accepting payment, integrate a reputable provider using server-side payment intents/webhooks and confirm the legal, tax, consumer-protection and data-protection requirements for your business.
+Payment processing depends on an active NOWPayments merchant account, valid API/IPN credentials and provider approval for the products and stored-balance model. Confirm the legal, tax, consumer-protection and data-protection requirements that apply to the business.
 
-The former wallet implementation is retired. The old SQL files are intentionally deprecated. For an existing Supabase project, run `supabase/retire_wallet_features.sql` to revoke browser access to legacy wallet RPCs and tables. It retains existing records; export and reconcile those records before any future data cleanup.
+## 1. Supabase database setup
 
-## 1. Configure Supabase
+Run these files in the Supabase Dashboard → SQL Editor, in this order:
 
-1. Create a Supabase project.
-2. Open **SQL Editor** and run `supabase/schema.sql`.
-3. In **Project Settings → API**, copy the project URL and public anon/publishable key.
-4. Add them to `assets/js/config.js`:
-   - `SUPABASE_URL`
-   - `SUPABASE_ANON_KEY`
-5. Set `SUPPORT_TELEGRAM` to the username that receives product enquiries (without `@`).
+1. supabase/schema.sql
+2. supabase/product_inquiries.sql
+3. supabase/wallet_and_inventory.sql
 
-Never put a Supabase service-role/secret key, Telegram client secret, private key or wallet seed phrase in browser code or GitHub.
+For an existing project that previously used the retired wallet schema, first export financial/order history for reconciliation, then run:
 
-## 2. Configure Telegram OpenID Connect
+1. supabase/retire_wallet_features.sql
+2. supabase/product_inquiries.sql
+3. supabase/wallet_and_inventory.sql
 
-1. In @BotFather, configure the Telegram Login / OpenID Connect application and register your website origin and Supabase callback URL.
-2. In Supabase, go to **Authentication → Sign In / Providers → Custom OAuth Providers**.
-3. Add an OIDC provider with identifier `custom:telegram`, issuer `https://oauth.telegram.org`, scopes `openid profile`, and the Telegram Client ID and Client Secret.
-4. Enable optional email if the provider configuration requires it; Telegram's profile scope does not provide an email.
-5. In Supabase **Authentication → URL Configuration**, set the site URL and allow-list `/account.html`, `/admin.html`, and the storefront origin.
+The retirement migration revokes browser access to the old wallet functions/tables and hides existing listings once. It preserves historical records. The new wallet uses separate tables (account_ledger, wallet_topups, digital_orders) and does not trust, reuse or import the legacy customer-entered deposit claims.
 
-Use HTTPS for hosted testing. Never expose the Telegram Client Secret.
+Do not run the old crypto_wallet.sql, wallet_per_asset.sql or storefront_cart.sql setup scripts; they are deprecated.
 
-## 3. Grant administrator access
+## 2. Configure the storefront
 
-1. Sign in once at `/admin.html` with the Telegram account that should own the store.
-2. In Supabase **Authentication → Users**, copy that user's UUID.
-3. In SQL Editor, run:
+1. In Supabase Project Settings → API, copy the project URL and publishable key.
+2. Add them to assets/js/config.js as SUPABASE_URL and SUPABASE_ANON_KEY.
+3. Set SUPPORT_TELEGRAM to the username that receives general customer enquiries, without the @.
 
-```sql
-insert into public.admin_users (user_id)
-values ('PASTE-YOUR-SUPABASE-USER-UUID-HERE')
-on conflict (user_id) do nothing;
-```
+Never put a Supabase secret/service-role key, Telegram client secret, payment API key, IPN secret or gift-card encryption key in browser code, HTML or GitHub.
 
-4. Sign out and sign back in at `/admin.html`.
+## 3. Configure Telegram OpenID Connect
 
-The admin panel checks `public.is_admin()`. Product writes are also protected by RLS, so hiding the admin page in the browser is not the security control.
+1. In @BotFather, configure Telegram Login / OpenID Connect and register the website origin and Supabase callback URL.
+2. In Supabase Authentication → Sign In / Providers → Custom OAuth Providers, add an OIDC provider with identifier custom:telegram, issuer https://oauth.telegram.org, scopes openid profile, and the Telegram Client ID and Client Secret.
+3. Enable optional email if the provider configuration requires it; Telegram's openid profile scope does not provide an email address.
+4. In Supabase Authentication → URL Configuration, set the Site URL and allow-list the storefront origin, /account.html and /admin.html.
 
-## 4. Existing Supabase projects
+Use HTTPS for hosted testing. Never put the Telegram Client Secret in frontend files.
 
-Run `supabase/retire_wallet_features.sql` in the SQL Editor before deploying this catalog-only frontend. This revokes browser execution of legacy wallet RPCs and direct browser access to wallet/order tables, and hides all existing listings once until you review and explicitly republish them. The migration is safe to rerun and preserves historical rows. Keep a secure export for accounting and do not delete records that may be subject to reconciliation or retention requirements.
+## 4. Grant administrator access
 
-Do not run the former `crypto_wallet.sql`, `wallet_per_asset.sql`, or `storefront_cart.sql` files; they are deprecated.
+1. Sign in once at /admin.html with the Telegram account that should manage the store.
+2. In Supabase Authentication → Users, copy that user's UUID.
+3. Run in SQL Editor:
 
-## 5. Manage the catalog
+    insert into public.admin_users (user_id)
+    values ('PASTE-YOUR-SUPABASE-USER-UUID-HERE')
+    on conflict (user_id) do nothing;
 
-Open `/admin.html` and sign in as an approved administrator.
+4. Sign out and sign back in at /admin.html.
 
-- Add/edit legitimate product names, brands/categories, denominations, USD listing prices, regions and descriptions.
-- Add an optional HTTPS image URL.
-- Mark listings available, low stock or out of stock.
-- Hide a listing until inventory and distribution rights are confirmed.
-- Feature, reorder or delete listings.
+The admin page checks public.is_admin(), and database Row Level Security separately protects product writes. Hiding the admin page in the browser is not the security control.
 
-The sample Roblox rows in `schema.sql` are inserted as hidden examples and are not automatically published. Remove or replace them with verified inventory.
+## 5. Configure NOWPayments
 
-## 6. Deploy
+Use a NOWPayments merchant account that has been approved for the store's products and operating model. In its dashboard:
 
-The site is static. GitHub Pages, Cloudflare Pages or another static host can serve the HTML/CSS/JavaScript. Supabase handles identity and catalog data. A custom domain and HTTPS are recommended.
+1. Add and confirm the merchant receiving wallet.
+2. Create an API key.
+3. Create an IPN Secret key and keep it private.
+4. Set USD as the store's base currency.
+5. Check the provider's currency availability and minimum amount settings for BTC, LTC and XMR.
+
+Configure these Supabase Edge Function secrets in Dashboard → Edge Functions → Secrets:
+
+- NOWPAYMENTS_API_KEY
+- NOWPAYMENTS_IPN_SECRET
+- GIFT_CARD_ENCRYPTION_KEY
+- GIFT_CARD_FINGERPRINT_KEY
+
+Generate two separate 32-byte gift-card keys locally:
+
+    openssl rand -base64 32
+    openssl rand -base64 32
+
+Paste the first output as GIFT_CARD_ENCRYPTION_KEY and the second as GIFT_CARD_FINGERPRINT_KEY. Do not reuse either key for another purpose. Back them up securely. Losing the encryption key means previously stored gift-card codes cannot be decrypted.
+
+Supabase provides SUPABASE_URL, SUPABASE_PUBLISHABLE_KEYS and SUPABASE_SECRET_KEYS to Edge Functions. The functions support the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY variables as a fallback. A secret/service-role key must never be used in browser code.
+
+The IPN callback endpoint is:
+
+    https://YOUR_PROJECT_REF.supabase.co/functions/v1/nowpayments-ipn
+
+Deploy the Edge Functions from the repository root using Supabase CLI:
+
+    supabase functions deploy create-topup
+    supabase functions deploy nowpayments-ipn --no-verify-jwt
+    supabase functions deploy admin-inventory
+    supabase functions deploy reveal-order-codes
+
+nowpayments-ipn is public because the provider must be able to call it. It verifies the x-nowpayments-sig HMAC-SHA-512 signature, retrieves the payment again using the private API key, and only credits a matching finished payment with the expected order ID, USD amount and cryptocurrency. Pending, partially paid, failed and expired payments do not credit a balance. Repeated notifications cannot credit the same top-up twice.
+
+The current top-up limits are $10 minimum and $1,000 maximum, with at most four active top-up requests in 15 minutes per account. Change the database function and create-topup Edge Function together if those limits need to change.
+
+## 6. Add gift-card codes to stock
+
+1. Open /admin.html and sign in as an approved administrator.
+2. Add the product listing in Product Inventory.
+3. Open Gift-card code stock.
+4. Select the matching product.
+5. Paste one authorized, unused code per line (up to 100 per batch).
+6. Click Encrypt and add stock.
+
+The admin Edge Function verifies the administrator, encrypts each code with AES-GCM before storing it, and records which administrator uploaded it. The stock list shows counts only, not plaintext codes. Duplicate codes for the same product are skipped.
+
+Do not upload stolen, already redeemed, expired or unauthorized codes. Gift-card codes are bearer credentials and should be treated like passwords.
+
+## 7. Customer checkout and delivery
+
+1. A customer signs in with Telegram and opens Account.
+2. They choose a USD top-up amount and BTC, LTC or XMR.
+3. The site creates a unique NOWPayments payment. It shows the exact crypto amount and address and lets the customer reopen pending payment details from top-up history.
+4. After a signed provider notification and independent payment lookup confirm finished, the backend appends one credit to the immutable ledger.
+5. The customer buys an in-stock product using their account balance.
+6. A single database transaction checks the current product price, sufficient balance and available code inventory, writes a debit, allocates the exact number of codes and records the order.
+7. The codes are shown immediately after purchase. The customer can reveal them again from Account → Your digital orders. Only the account that owns the delivered order can reveal its codes.
+
+A purchase is not marked as successfully delivered unless the transaction allocates the required inventory codes. If the code reveal endpoint is temporarily unavailable after checkout, the order remains available in the customer's account for a retry.
+
+## 8. Deploy the website
+
+The frontend is static and can be served by GitHub Pages, Cloudflare Pages or another static host. Supabase provides authentication, the database and Edge Functions. Use a custom domain and HTTPS for production.
 
 For local preview:
 
-```bash
-python3 -m http.server 8000
-```
+    python3 -m http.server 8000
 
-Open `http://localhost:8000`. Configure the local origin in the Supabase and Telegram redirect allow-lists only if testing OAuth locally.
+Open http://localhost:8000. Add the local origin to the Supabase and Telegram redirect allow-lists only when you need to test OAuth locally.
 
-## 7. Payment integration later
+## 9. Testing checklist before live sales
 
-This repository intentionally has no payment implementation. To accept payment in a future version, use a legitimate payment provider and a server-side integration. The browser must never be allowed to choose a credited amount or mark an invoice paid. A provider webhook must be authenticated and idempotent, and the server must confirm currency, amount, destination/merchant account, transaction status and order reference before updating an order. Do not restore the old customer balance or withdrawal endpoints as a shortcut.
+- Use the provider's test/sandbox environment where available and verify one payment for each enabled cryptocurrency.
+- Confirm invalid signatures, mismatched amounts, mismatched currencies, partial payments and expired payments do not credit balances.
+- Send the same valid IPN more than once and confirm the ledger receives only one credit.
+- Attempt to call admin inventory functions as a normal customer and confirm they are rejected.
+- Attempt to reveal another account's order ID and confirm it is rejected.
+- Buy a product with two concurrent browser sessions when only one code remains; only one order should succeed.
+- Confirm an insufficient-balance purchase does not allocate inventory or create a debit.
+- Confirm all production inventory is authentic, unused and assigned to the correct product.
+
+There are no customer withdrawals or general-purpose admin balance adjustments in this release. Refunds, chargebacks, provider reversals and manual ledger corrections require a separate audited workflow before those operations are offered.
 
 ## References
 
 - Telegram Login: https://core.telegram.org/bots/telegram-login
 - Supabase custom OAuth/OIDC: https://supabase.com/docs/guides/auth/custom-oauth-providers
 - Supabase Row Level Security: https://supabase.com/docs/guides/database/postgres/row-level-security
+- Supabase Edge Function secrets: https://supabase.com/docs/guides/functions/secrets
+- NOWPayments API: https://nowpayments.io/api
+- NOWPayments IPN setup: https://nowpayments.zendesk.com/hc/en-us/articles/21395546303389-IPN-and-how-to-setup

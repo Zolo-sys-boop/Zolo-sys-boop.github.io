@@ -1,10 +1,17 @@
 import { CONFIG, isSupabaseConfigured } from "./config.js";
 import { getSupabase } from "./supabase.js";
 
-const state = { products: [], filter: "all" };
+const state = {
+  products: [],
+  filter: "all",
+  stockCounts: new Map(),
+  selectedProduct: null,
+  requestKeys: new Map(),
+};
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = (usd) => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(Number(usd) || 0);
+const supabase = getSupabase();
 
 function brands() {
   return [...new Set(state.products.map((product) => product.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -28,35 +35,26 @@ function renderFilters() {
   });
 }
 
-function stockLabel(status) {
-  if (status === "out") return '<span class="stock out">Out of stock</span>';
-  if (status === "low") return '<span class="stock low">Low stock</span>';
-  return '<span class="stock">In stock</span>';
-}
-
-function supportUrl(product) {
-  const username = String(CONFIG.SUPPORT_TELEGRAM || "").replace(/^@/, "").trim();
-  const message = "Hello, I would like to ask about: " + product.name + " (" + (product.region || "Global") + ").";
-  if (/^[A-Za-z0-9_]{5,32}$/.test(username) && !username.toLowerCase().includes("your_")) {
-    return "https://t.me/" + username + "?text=" + encodeURIComponent(message);
-  }
-  return CONFIG.SUPPORT_URL || "https://t.me/KardMarketAdmin";
+function stockLabel(status, count) {
+  if (status === "out" || count <= 0) return '<span class="stock out">Out of stock</span>';
+  if (status === "low" || count <= 3) return '<span class="stock low">' + count + ' available</span>';
+  return '<span class="stock">' + count + ' available</span>';
 }
 
 function card(product) {
-  const isOut = product.stock_status === "out";
-  const badge = product.badge || "DIGITAL";
-  const action = isOut
-    ? ""
-    : '<a class="add" href="' + escapeHtml(supportUrl(product)) + '" target="_blank" rel="noopener noreferrer">Enquire ↗</a>';
+  const availableCount = state.stockCounts.get(product.id) ?? 0;
+  const unavailable = product.stock_status === "out" || availableCount <= 0;
+  const action = unavailable
+    ? '<span class="stock out">Unavailable</span>'
+    : '<button class="add buy-button" type="button" data-buy="' + escapeHtml(product.id) + '">Buy with balance ↗</button>';
 
   return '<article class="card">' +
-    '<div class="card-top"><span class="card-brand">' + escapeHtml(product.brand) + '</span><span class="card-badge ' + (product.is_featured ? "hot" : "") + '">' + escapeHtml(badge) + '</span></div>' +
+    '<div class="card-top"><span class="card-brand">' + escapeHtml(product.brand) + '</span><span class="card-badge ' + (product.is_featured ? "hot" : "") + '">' + escapeHtml(product.badge || "DIGITAL") + '</span></div>' +
     '<h3 class="card-name">' + escapeHtml(product.name) + '</h3>' +
     '<span class="card-region">' + escapeHtml(product.region || "Global") + '</span>' +
     '<p class="card-desc">' + escapeHtml(product.description || "") + '</p>' +
-    '<div class="card-data"><div><span>DENOMINATION</span><strong>' + money(product.denomination) + '</strong></div><div><span>LISTING PRICE</span><strong class="price">' + money(product.price_usd) + '</strong></div></div>' +
-    '<div class="card-foot">' + stockLabel(product.stock_status) + action + '</div>' +
+    '<div class="card-data"><div><span>DENOMINATION</span><strong>' + money(product.denomination) + '</strong></div><div><span>PRICE</span><strong class="price">' + money(product.price_usd) + '</strong></div></div>' +
+    '<div class="card-foot">' + stockLabel(product.stock_status, availableCount) + action + '</div>' +
     '</article>';
 }
 
@@ -73,20 +71,131 @@ function renderProducts() {
   if (count) count.textContent = list.length + (list.length === 1 ? " item" : " items");
   host.innerHTML = list.length
     ? list.map(card).join("")
-    : '<div class="state"><strong>No listings here yet.</strong>Check back later or contact support.</div>';
+    : '<div class="state"><strong>No listings here yet.</strong>Check back later.</div>';
 
-  const available = state.products.filter((item) => item.stock_status !== "out").length;
+  const available = [...state.stockCounts.values()].reduce((sum, value) => sum + value, 0);
   const stockNode = $("#stat-stock");
   const listingNode = $("#stat-listings");
   const ticker = $("#ticker-stock");
   if (stockNode) stockNode.textContent = String(available);
   if (listingNode) listingNode.textContent = String(state.products.length);
-  if (ticker) ticker.innerHTML = "<b>" + available + "</b> in stock";
+  if (ticker) ticker.innerHTML = "<b>" + available + "</b> codes available";
+}
+
+function setBuyFeedback(message, isError = false) {
+  const node = $("#buy-feedback");
+  node.textContent = message;
+  node.classList.toggle("error", isError);
+}
+
+function openBuyDialog(productId) {
+  const product = state.products.find((item) => item.id === productId);
+  const available = state.stockCounts.get(productId) ?? 0;
+  if (!product || available <= 0 || product.stock_status === "out") return;
+
+  state.selectedProduct = product;
+  $("#buy-product-summary").textContent = product.name + " · " + (product.region || "Global") + " · " + money(product.price_usd);
+  const quantity = $("#buy-quantity");
+  quantity.innerHTML = "";
+  for (let value = 1; value <= Math.min(10, available); value++) {
+    const option = document.createElement("option");
+    option.value = String(value);
+    option.textContent = String(value);
+    quantity.append(option);
+  }
+  $("#buy-form").classList.remove("hidden");
+  $("#buy-delivery").classList.add("hidden");
+  $("#buy-submit").disabled = false;
+  $("#buy-submit").textContent = "Confirm purchase";
+  setBuyFeedback("");
+  $("#buy-dialog").showModal();
+}
+
+function closeBuyDialog() {
+  const dialog = $("#buy-dialog");
+  if (dialog?.open) dialog.close();
+  state.selectedProduct = null;
+}
+
+function renderDeliveredCodes(codes) {
+  return codes.map((item) =>
+    '<article class="delivered-code"><div><span>GIFT CARD ' + item.item + '</span><strong>' + escapeHtml(item.productName) + '</strong></div>' +
+    '<code>' + escapeHtml(item.code) + '</code><button type="button" class="text-button copy-gift-code" data-code="' + escapeHtml(item.code) + '">Copy code</button></article>'
+  ).join("");
+}
+
+async function purchaseSelectedProduct(event) {
+  event.preventDefault();
+  const product = state.selectedProduct;
+  if (!product || !supabase) return;
+
+  const quantity = Number($("#buy-quantity").value);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+    setBuyFeedback("Choose a valid quantity.", true);
+    return;
+  }
+
+  const key = product.id;
+  let requestKey = state.requestKeys.get(key);
+  if (!requestKey) {
+    requestKey = crypto.randomUUID();
+    state.requestKeys.set(key, requestKey);
+  }
+
+  const button = $("#buy-submit");
+  button.disabled = true;
+  setBuyFeedback("Checking your balance and reserving stock…");
+
+  const { data: orderId, error } = await supabase.rpc("wallet_purchase_product", {
+    p_product_id: product.id,
+    p_quantity: quantity,
+    p_request_key: requestKey,
+  });
+
+  if (error || !orderId) {
+    button.disabled = false;
+    setBuyFeedback(error?.message || "Purchase could not be completed.", true);
+    return;
+  }
+
+  state.requestKeys.delete(key);
+  $("#buy-form").classList.add("hidden");
+  $("#buy-delivery").classList.remove("hidden");
+  $("#buy-delivery-codes").innerHTML = '<p class="inquiry-feedback">Retrieving your gift-card code…</p>';
+  $("#buy-order-reference").textContent = "Order " + orderId;
+
+  const { data: delivery, error: deliveryError } = await supabase.functions.invoke("reveal-order-codes", {
+    body: { orderId },
+  });
+
+  if (deliveryError || !Array.isArray(delivery?.codes) || !delivery.codes.length) {
+    $("#buy-delivery-codes").innerHTML =
+      '<p class="inquiry-feedback error">Your purchase is complete, but the code could not be displayed right now. Open Account → Your digital orders and try View codes again. Contact support with the order ID if the problem continues.</p>';
+  } else {
+    $("#buy-delivery-codes").innerHTML = renderDeliveredCodes(delivery.codes);
+  }
+
+  if (await loadStockCounts()) renderProducts();
+}
+
+async function loadStockCounts() {
+  if (!supabase || !state.products.length) return true;
+  const productIds = state.products.map((product) => product.id);
+  const { data, error } = await supabase.rpc("get_public_product_stock_counts", {
+    p_product_ids: productIds,
+  });
+  if (error) {
+    state.stockCounts = new Map();
+    const host = $("#product-grid");
+    if (host) host.innerHTML = '<div class="state"><strong>Inventory service is not ready.</strong>Run the wallet and inventory database migration before publishing this catalog.</div>';
+    return false;
+  }
+  state.stockCounts = new Map((data || []).map((row) => [row.product_id, Number(row.available_count) || 0]));
+  return true;
 }
 
 async function loadProducts() {
   const host = $("#product-grid");
-  const supabase = getSupabase();
   if (!host) return;
 
   if (!supabase || !isSupabaseConfigured()) {
@@ -118,20 +227,47 @@ async function loadProducts() {
 
   state.products = Array.isArray(data) ? data : [];
   if (!state.products.some((item) => item.brand === state.filter)) state.filter = "all";
+  if (!(await loadStockCounts())) return;
   renderFilters();
   renderProducts();
 }
 
+document.addEventListener("click", async (event) => {
+  const buyButton = event.target.closest("[data-buy]");
+  if (buyButton) {
+    openBuyDialog(buyButton.dataset.buy);
+    return;
+  }
+
+  const copyButton = event.target.closest(".copy-gift-code");
+  if (copyButton) {
+    const code = copyButton.dataset.code || "";
+    try {
+      await navigator.clipboard.writeText(code);
+      copyButton.textContent = "Copied";
+    } catch {
+      copyButton.textContent = "Select and copy";
+    }
+  }
+});
+
+$("#buy-close").addEventListener("click", closeBuyDialog);
+$("#buy-dialog").addEventListener("click", (event) => {
+  if (event.target === $("#buy-dialog")) closeBuyDialog();
+});
+$("#buy-form").addEventListener("submit", purchaseSelectedProduct);
+
 const year = $("#year");
 if (year) year.textContent = new Date().getFullYear();
 
-const client = getSupabase();
-if (client) {
-  client.auth.onAuthStateChange((event, session) => {
+if (supabase) {
+  supabase.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_IN" && session?.user) window.setTimeout(loadProducts, 0);
     if (event === "SIGNED_OUT") {
       state.products = [];
+      state.stockCounts.clear();
       renderProducts();
+      closeBuyDialog();
     }
   });
 }

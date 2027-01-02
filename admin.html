@@ -73,9 +73,61 @@
             <div class="inventory-list" id="inventory-list"><p class="inventory-empty">Sign in as an administrator to load listings.</p></div>
           </section>
         </div>
+
+
+        <section class="gift-stock-admin">
+          <div class="inquiry-admin-heading">
+            <div><span class="panel-kicker">03 / DIGITAL INVENTORY</span><h2>Gift-card code stock</h2></div>
+            <button class="text-button" id="refresh-gift-stock" type="button">Refresh ↻</button>
+          </div>
+          <p class="inquiry-admin-help">Add genuine codes you are authorized to distribute. Paste one code per line. Codes are encrypted before storage and are not displayed in the admin stock list.</p>
+          <form id="gift-stock-form" class="gift-stock-form">
+            <label for="gift-stock-product">Product listing</label>
+            <select id="gift-stock-product" required><option value="">Load your products…</option></select>
+            <label for="gift-stock-codes">Gift-card codes (one per line)</label>
+            <textarea id="gift-stock-codes" rows="7" maxlength="30000" required placeholder="CODE-XXXX-XXXX&#10;CODE-YYYY-YYYY"></textarea>
+            <p class="form-feedback" id="gift-stock-feedback" role="status" aria-live="polite"></p>
+            <button class="button button-dark" id="gift-stock-submit" type="submit">Encrypt and add stock ↗</button>
+          </form>
+          <div class="gift-stock-counts" id="gift-stock-counts"><p class="inquiry-empty">Inventory counts will appear here.</p></div>
+        </section>
+
+        <section class="wallet-activity-admin">
+          <div class="inquiry-admin-heading">
+            <div><span class="panel-kicker">04 / CUSTOMER ACCOUNTS</span><h2>Wallet & order activity</h2></div>
+            <button class="text-button" id="refresh-wallet-activity" type="button">Refresh ↻</button>
+          </div>
+          <p class="inquiry-admin-help">Read-only account balances, verified crypto top-ups and completed store orders. Balance changes are written only by the payment verifier or purchase transaction.</p>
+          <p class="form-feedback" id="wallet-activity-feedback" role="status" aria-live="polite"></p>
+          <div class="wallet-activity-grid">
+            <article class="wallet-activity-card">
+              <span class="panel-kicker">CUSTOMER BALANCES</span>
+              <div id="admin-customer-balances" class="wallet-activity-list"><p class="inquiry-empty">Loading balances…</p></div>
+            </article>
+            <article class="wallet-activity-card">
+              <span class="panel-kicker">RECENT TOP-UPS</span>
+              <div id="admin-topup-activity" class="wallet-activity-list"><p class="inquiry-empty">Loading top-ups…</p></div>
+            </article>
+            <article class="wallet-activity-card">
+              <span class="panel-kicker">RECENT PURCHASES</span>
+              <div id="admin-order-activity" class="wallet-activity-list"><p class="inquiry-empty">Loading orders…</p></div>
+            </article>
+          </div>
+        </section>
+        <section class="inquiry-admin-panel">
+          <div class="inquiry-admin-heading">
+            <div><span class="panel-kicker">03 / CUSTOMER SERVICE</span><h2>Product enquiries <span id="admin-inquiry-total">0</span></h2></div>
+            <button class="text-button" id="refresh-admin-inquiries" type="button">Refresh ↻</button>
+          </div>
+          <p class="inquiry-admin-help">Review customer questions and update the status or leave a customer-facing reply. Replies appear in the customer's account.</p>
+          <p class="form-feedback" id="admin-inquiry-feedback" role="status" aria-live="polite"></p>
+          <div class="admin-inquiry-list" id="admin-inquiry-list">
+            <p class="inquiry-empty">Enquiries will appear here once the database migration is installed.</p>
+          </div>
+        </section>
       </div>
 
-      <div class="admin-notice" id="admin-notice"><strong>Payments are not enabled in this build.</strong> This panel manages product listings only. Do not publish demo or unverified inventory, and do not collect customer funds through manual balance changes.</div>
+      <div class="admin-notice" id="admin-notice"><strong>Payment balances are controlled by verified provider callbacks and an immutable ledger.</strong> Use Gift-card code stock to load authorized inventory. Admins cannot manually edit customer balances.</div>
     </section>
   </main>
 

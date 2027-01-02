@@ -1,0 +1,45 @@
+name: Supabase Edge Function checks
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/**"
+      - "supabase/config.toml"
+      - ".github/workflows/**"
+      - "assets/js/**"
+      - "index.html"
+      - "account.html"
+      - "admin.html"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: Type-check Edge Functions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check browser JavaScript syntax
+        run: |
+          for file in assets/js/*.js; do
+            node --check --input-type=module < "$file"
+          done
+
+      - name: Type-check Edge Functions
+        run: |
+          deno check \
+            supabase/functions/_shared/auth.ts \
+            supabase/functions/_shared/gift-codes.ts \
+            supabase/functions/create-topup/index.ts \
+            supabase/functions/nowpayments-ipn/index.ts \
+            supabase/functions/admin-inventory/index.ts \
+            supabase/functions/reveal-order-codes/index.ts

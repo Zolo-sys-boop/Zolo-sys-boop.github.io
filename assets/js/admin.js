@@ -9,10 +9,12 @@ const authMessage = $("#auth-message");
 const feedback = $("#form-feedback");
 let currentUser = null;
 let products = [];
+let inquiries = [];
 let authCheckInProgress = false;
 
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
 const money = (value) => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(Number(value) || 0);
+const moneyCents = (cents) => money((Number(cents) || 0) / 100);
 
 function setMessage(message, isError = false) {
   authMessage.textContent = message;
@@ -39,6 +41,9 @@ function showDashboard(user) {
   const identity = meta.preferred_username || meta.username || meta.name || user.id;
   $("#signed-in-as").textContent = "Signed in as " + identity;
   loadProducts();
+  loadInquiries();
+  loadGiftStockCounts();
+  loadWalletActivity();
 }
 
 async function checkAdmin(user) {
@@ -152,6 +157,7 @@ async function loadProducts() {
   }
   products = Array.isArray(data) ? data : [];
   renderInventory();
+  populateGiftStockProductSelect();
 }
 
 async function saveProduct(event) {
@@ -225,12 +231,317 @@ async function deleteProduct(id) {
 
   const { error } = await supabase.from("products").delete().eq("id", id);
   if (error) {
-    toast("Delete failed: " + error.message);
+    if (/foreign key|violates.*constraint/i.test(error.message)) {
+      toast("This listing has gift-card stock or order history. Hide it instead of deleting it.");
+    } else {
+      toast("Delete failed: " + error.message);
+    }
     return;
   }
   toast("Listing deleted.");
   await loadProducts();
   if ($("#product-id").value === id) setForm();
+}
+
+
+function inquiryStatusLabel(status) {
+  return ({
+    new: "New",
+    in_review: "In review",
+    responded: "Responded",
+    closed: "Closed"
+  })[status] || "Unknown";
+}
+
+function setInquiryFeedback(message, isError = false) {
+  const node = $("#admin-inquiry-feedback");
+  node.textContent = message;
+  node.classList.toggle("error-text", isError);
+}
+
+function renderInquiries() {
+  const host = $("#admin-inquiry-list");
+  const total = $("#admin-inquiry-total");
+  total.textContent = String(inquiries.length);
+
+  if (!inquiries.length) {
+    host.innerHTML = '<p class="inquiry-empty">No product enquiries yet.</p>';
+    return;
+  }
+
+  const options = [
+    ["new", "New"],
+    ["in_review", "In review"],
+    ["responded", "Responded"],
+    ["closed", "Closed"]
+  ];
+
+  host.innerHTML = inquiries.map((row) => {
+    const statusOptions = options.map(([value, label]) =>
+      '<option value="' + value + '"' + (row.status === value ? " selected" : "") + '>' + label + '</option>'
+    ).join("");
+    const customer = row.customer_username
+      ? "@" + row.customer_username
+      : row.user_id;
+
+    return '<article class="admin-inquiry-card">' +
+      '<div class="admin-inquiry-card-top"><div><span class="panel-kicker">PRODUCT REQUEST</span><h3>' + escapeHtml(row.product_name) + '</h3></div>' +
+      '<span class="inquiry-status ' + (row.status === "new" ? "status-new" : row.status === "in_review" ? "status-review" : row.status === "responded" ? "status-responded" : "status-closed") + '">' + inquiryStatusLabel(row.status) + '</span></div>' +
+      '<p class="admin-inquiry-meta">' + escapeHtml(customer) + ' · ' + escapeHtml(row.user_id) + '</p>' +
+      '<p class="admin-inquiry-meta">' + escapeHtml(row.product_region || "Global") + ' · ' + moneyCents(row.product_price_cents) + ' · ' + escapeHtml(dateText(row.created_at)) + '</p>' +
+      '<div class="admin-inquiry-message">' + escapeHtml(row.customer_message) + '</div>' +
+      '<div class="admin-inquiry-controls">' +
+        '<label>Status<select data-inquiry-status="' + escapeHtml(row.id) + '">' + statusOptions + '</select></label>' +
+        '<label>Reply to customer<textarea data-inquiry-reply="' + escapeHtml(row.id) + '" rows="2" maxlength="600" placeholder="Write a helpful update...">' + escapeHtml(row.admin_reply || "") + '</textarea></label>' +
+        '<button class="button button-dark save-inquiry" data-inquiry-id="' + escapeHtml(row.id) + '" type="button">Save update ↗</button>' +
+      '</div>' +
+    '</article>';
+  }).join("");
+
+  host.querySelectorAll(".save-inquiry").forEach((button) => {
+    button.addEventListener("click", () => updateInquiry(button.dataset.inquiryId));
+  });
+}
+
+async function loadInquiries() {
+  if (!currentUser || !supabase) return;
+  const host = $("#admin-inquiry-list");
+  host.innerHTML = '<p class="inquiry-empty">Loading enquiries…</p>';
+  const { data, error } = await supabase
+    .from("product_inquiries")
+    .select("id,user_id,customer_username,product_name,product_region,product_price_cents,customer_message,status,admin_reply,created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    host.innerHTML = '<p class="inquiry-empty error-text">Could not load enquiries. Run supabase/product_inquiries.sql in Supabase SQL Editor, then refresh this page.</p>';
+    setInquiryFeedback(error.message, true);
+    return;
+  }
+
+  inquiries = Array.isArray(data) ? data : [];
+  setInquiryFeedback(inquiries.length + (inquiries.length === 1 ? " enquiry loaded." : " enquiries loaded."));
+  renderInquiries();
+}
+
+async function updateInquiry(id) {
+  if (!currentUser || !supabase) return;
+  const statusInput = document.querySelector('[data-inquiry-status="' + CSS.escape(id) + '"]');
+  const replyInput = document.querySelector('[data-inquiry-reply="' + CSS.escape(id) + '"]');
+  const button = document.querySelector('[data-inquiry-id="' + CSS.escape(id) + '"]');
+  const status = statusInput?.value;
+  const reply = replyInput?.value.trim() || "";
+
+  if (!["new", "in_review", "responded", "closed"].includes(status)) {
+    setInquiryFeedback("Choose a valid enquiry status.", true);
+    return;
+  }
+  if (reply.length > 600) {
+    setInquiryFeedback("Customer replies must be 600 characters or fewer.", true);
+    return;
+  }
+
+  button.disabled = true;
+  const { error } = await supabase
+    .from("product_inquiries")
+    .update({ status, admin_reply: reply })
+    .eq("id", id);
+  button.disabled = false;
+
+  if (error) {
+    setInquiryFeedback("Could not update the enquiry: " + error.message, true);
+    return;
+  }
+
+  setInquiryFeedback("Enquiry updated. The customer can see the status and reply in their account.");
+  await loadInquiries();
+}
+
+
+function populateGiftStockProductSelect() {
+  const select = $("#gift-stock-product");
+  if (!select) return;
+  const selected = select.value;
+  select.innerHTML = '<option value="">Choose a product…</option>' + products.map((product) =>
+    '<option value="' + escapeHtml(product.id) + '">' + escapeHtml(product.name) + (product.is_active ? "" : " (hidden)") + '</option>'
+  ).join("");
+  if (products.some((product) => product.id === selected)) select.value = selected;
+}
+
+function setGiftStockFeedback(message, isError = false) {
+  const node = $("#gift-stock-feedback");
+  node.textContent = message;
+  node.classList.toggle("error-text", isError);
+}
+
+function renderGiftStockCounts(items) {
+  const host = $("#gift-stock-counts");
+  if (!host) return;
+  if (!items.length) {
+    host.innerHTML = '<p class="inquiry-empty">No product inventory found. Add product listings and stock codes to see counts.</p>';
+    return;
+  }
+  host.innerHTML = items.map((item) =>
+    '<article class="gift-stock-count-item">' +
+      '<strong>' + escapeHtml(item.product_name) + '</strong>' +
+      '<span><b>' + Number(item.available_count || 0) + '</b> available</span>' +
+      '<span>' + Number(item.delivered_count || 0) + ' delivered</span>' +
+    '</article>'
+  ).join("");
+}
+
+async function loadGiftStockCounts() {
+  if (!currentUser || !supabase) return;
+  const host = $("#gift-stock-counts");
+  host.innerHTML = '<p class="inquiry-empty">Loading inventory counts…</p>';
+  const { data, error } = await supabase.functions.invoke("admin-inventory", {
+    body: { action: "list" }
+  });
+
+  if (error || !Array.isArray(data?.items)) {
+    host.innerHTML = '<p class="inquiry-empty error-text">Inventory endpoint is not ready. Deploy the admin-inventory Edge Function and run the wallet/inventory SQL migration.</p>';
+    return;
+  }
+  renderGiftStockCounts(data.items);
+}
+
+async function addGiftStock(event) {
+  event.preventDefault();
+  if (!currentUser || !supabase) return;
+
+  const productId = $("#gift-stock-product").value;
+  const codes = $("#gift-stock-codes").value
+    .split(/\r?\n/)
+    .map((code) => code.trim())
+    .filter(Boolean);
+
+  if (!productId) {
+    setGiftStockFeedback("Choose a product first.", true);
+    return;
+  }
+  if (!codes.length || codes.length > 100) {
+    setGiftStockFeedback("Paste between 1 and 100 gift-card codes, one per line.", true);
+    return;
+  }
+
+  const button = $("#gift-stock-submit");
+  button.disabled = true;
+  setGiftStockFeedback("Encrypting and adding stock…");
+  try {
+    const { data, error } = await supabase.functions.invoke("admin-inventory", {
+      body: { action: "add", productId, codes }
+    });
+    if (error || data?.error) {
+      setGiftStockFeedback(data?.error || error?.message || "Could not add inventory.", true);
+      return;
+    }
+
+    $("#gift-stock-codes").value = "";
+    setGiftStockFeedback(
+      Number(data.added || 0) + " codes added. " + Number(data.duplicatesSkipped || 0) + " duplicate codes skipped."
+    );
+    await loadGiftStockCounts();
+  } catch (error) {
+    setGiftStockFeedback(error?.message || "Could not add inventory.", true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+
+function setWalletActivityFeedback(message, isError = false) {
+  const node = $("#wallet-activity-feedback");
+  node.textContent = message;
+  node.classList.toggle("error-text", isError);
+}
+
+function topupStatusLabel(status) {
+  return ({
+    creating: "Creating",
+    waiting: "Waiting",
+    confirming: "Confirming",
+    confirmed: "Confirmed",
+    sending: "Settling",
+    partially_paid: "Partial",
+    finished: "Credited",
+    failed: "Failed",
+    refunded: "Refunded",
+    expired: "Expired",
+    provider_error: "Provider error"
+  })[status] || "Unknown";
+}
+
+function renderWalletBalances(rows) {
+  const host = $("#admin-customer-balances");
+  if (!rows.length) {
+    host.innerHTML = '<p class="inquiry-empty">No customer balances yet.</p>';
+    return;
+  }
+  host.innerHTML = rows.map((row) =>
+    '<article class="wallet-activity-item">' +
+      '<strong>' + moneyCents(row.balance_cents) + '</strong>' +
+      '<span>' + escapeHtml(row.user_id) + '</span>' +
+      '<small>' + Number(row.entry_count || 0) + ' ledger entries · ' + escapeHtml(dateText(row.last_activity)) + '</small>' +
+    '</article>'
+  ).join("");
+}
+
+function renderTopupActivity(rows) {
+  const host = $("#admin-topup-activity");
+  if (!rows.length) {
+    host.innerHTML = '<p class="inquiry-empty">No top-ups yet.</p>';
+    return;
+  }
+  host.innerHTML = rows.map((row) =>
+    '<article class="wallet-activity-item">' +
+      '<strong>' + moneyCents(row.amount_cents) + ' · ' + escapeHtml(String(row.pay_currency || "").toUpperCase()) + '</strong>' +
+      '<span>' + escapeHtml(topupStatusLabel(row.status)) + '</span>' +
+      '<small>' + escapeHtml(row.user_id) + '</small>' +
+      '<small>' + escapeHtml(dateText(row.created_at)) + '</small>' +
+    '</article>'
+  ).join("");
+}
+
+function renderOrderActivity(rows) {
+  const host = $("#admin-order-activity");
+  if (!rows.length) {
+    host.innerHTML = '<p class="inquiry-empty">No purchases yet.</p>';
+    return;
+  }
+  host.innerHTML = rows.map((row) =>
+    '<article class="wallet-activity-item">' +
+      '<strong>' + escapeHtml(row.product_name) + '</strong>' +
+      '<span>' + moneyCents(row.total_cents) + ' · Qty ' + Number(row.quantity) + '</span>' +
+      '<small>' + escapeHtml(row.user_id) + '</small>' +
+      '<small>' + escapeHtml(dateText(row.created_at)) + '</small>' +
+    '</article>'
+  ).join("");
+}
+
+async function loadWalletActivity() {
+  if (!currentUser || !supabase) return;
+  const [balanceResult, topupResult, orderResult] = await Promise.all([
+    supabase.rpc("admin_wallet_balances"),
+    supabase.from("wallet_topups")
+      .select("id,user_id,amount_cents,pay_currency,status,created_at")
+      .order("created_at", { ascending: false })
+      .limit(30),
+    supabase.from("digital_orders")
+      .select("id,user_id,product_name,quantity,total_cents,created_at")
+      .order("created_at", { ascending: false })
+      .limit(30)
+  ]);
+
+  const error = balanceResult.error || topupResult.error || orderResult.error;
+  if (error) {
+    setWalletActivityFeedback("Could not load wallet activity. Run supabase/wallet_and_inventory.sql and refresh. " + error.message, true);
+    return;
+  }
+
+  renderWalletBalances(balanceResult.data || []);
+  renderTopupActivity(topupResult.data || []);
+  renderOrderActivity(orderResult.data || []);
+  setWalletActivityFeedback("Balances are read-only. Verified top-ups and completed purchases are shown below.");
 }
 
 function toast(message) {
@@ -250,6 +561,10 @@ $("#telegram-login").addEventListener("click", beginLogin);
 $("#product-form").addEventListener("submit", saveProduct);
 $("#cancel-edit").addEventListener("click", () => setForm());
 $("#refresh-products").addEventListener("click", loadProducts);
+$("#refresh-admin-inquiries").addEventListener("click", loadInquiries);
+$("#gift-stock-form").addEventListener("submit", addGiftStock);
+$("#refresh-gift-stock").addEventListener("click", loadGiftStockCounts);
+$("#refresh-wallet-activity").addEventListener("click", loadWalletActivity);
 $("#sign-out").addEventListener("click", signOut);
 
 if (!supabase || !isSupabaseConfigured()) {
