@@ -73,6 +73,18 @@
             <div class="inventory-list" id="inventory-list"><p class="inventory-empty">Sign in as an administrator to load listings.</p></div>
           </section>
         </div>
+
+        <section class="inquiry-admin-panel">
+          <div class="inquiry-admin-heading">
+            <div><span class="panel-kicker">03 / CUSTOMER SERVICE</span><h2>Product enquiries <span id="admin-inquiry-total">0</span></h2></div>
+            <button class="text-button" id="refresh-admin-inquiries" type="button">Refresh ↻</button>
+          </div>
+          <p class="inquiry-admin-help">Review customer questions and update the status or leave a customer-facing reply. Replies appear in the customer's account.</p>
+          <p class="form-feedback" id="admin-inquiry-feedback" role="status" aria-live="polite"></p>
+          <div class="admin-inquiry-list" id="admin-inquiry-list">
+            <p class="inquiry-empty">Enquiries will appear here once the database migration is installed.</p>
+          </div>
+        </section>
       </div>
 
       <div class="admin-notice" id="admin-notice"><strong>Payments are not enabled in this build.</strong> This panel manages product listings only. Do not publish demo or unverified inventory, and do not collect customer funds through manual balance changes.</div>
