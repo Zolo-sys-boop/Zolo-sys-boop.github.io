@@ -32,17 +32,19 @@ async function startLogin() {
   loginButton.disabled = true;
   setStatus("Connecting to Telegram…");
   const redirectTo = `${window.location.origin}${window.location.pathname}`;
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: CONFIG.TELEGRAM_PROVIDER,
-    options: {
-      redirectTo,
-      scopes: "openid profile"
-    }
-  });
+  try {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: CONFIG.TELEGRAM_PROVIDER,
+      options: {
+        redirectTo,
+        scopes: "openid profile"
+      }
+    });
 
-  if (error) {
+    if (error) throw error;
+  } catch (error) {
     loginButton.disabled = false;
-    setStatus(`Telegram sign-in could not start: ${error.message}`, true);
+    setStatus(`Telegram sign-in could not start: ${error?.message || "Check your connection and try again."}`, true);
   }
 }
 
