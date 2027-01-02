@@ -1,11 +1,29 @@
 import { createClient, type SupabaseClient, type User } from "npm:@supabase/supabase-js@2";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
-if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-  throw new Error("Missing Supabase Edge Function environment variables");
+function readDefaultKeyMap(name: string): string {
+  const value = Deno.env.get(name);
+  if (!value) return "";
+  try {
+    const parsed = JSON.parse(value) as Record<string, string>;
+    return typeof parsed.default === "string" ? parsed.default : "";
+  } catch {
+    return "";
+  }
+}
+
+const publishableKey =
+  readDefaultKeyMap("SUPABASE_PUBLISHABLE_KEYS") ||
+  Deno.env.get("SUPABASE_ANON_KEY") ||
+  "";
+const secretKey =
+  readDefaultKeyMap("SUPABASE_SECRET_KEYS") ||
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ||
+  "";
+
+if (!supabaseUrl || !publishableKey || !secretKey) {
+  throw new Error("Missing Supabase URL, publishable key or secret key in Edge Function environment");
 }
 
 export const corsHeaders = {
@@ -15,14 +33,18 @@ export const corsHeaders = {
 };
 
 export function jsonResponse(body: unknown, status = 200, headers: HeadersInit = {}) {
+  const responseHeaders = new Headers(corsHeaders);
+  new Headers(headers).forEach((value, key) => responseHeaders.set(key, value));
+  responseHeaders.set("Content-Type", "application/json");
+
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, ...headers, "Content-Type": "application/json" },
+    headers: responseHeaders,
   });
 }
 
 export function serviceClient(): SupabaseClient {
-  return createClient(supabaseUrl, serviceRoleKey, {
+  return createClient(supabaseUrl, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
@@ -33,7 +55,7 @@ export async function getCaller(req: Request): Promise<{ user: User; client: Sup
     throw new Error("Authentication required");
   }
 
-  const client = createClient(supabaseUrl, anonKey, {
+  const client = createClient(supabaseUrl, publishableKey, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
