@@ -14,6 +14,7 @@ let authCheckInProgress = false;
 
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
 const money = (value) => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(Number(value) || 0);
+const moneyCents = (cents) => money((Number(cents) || 0) / 100);
 
 function setMessage(message, isError = false) {
   authMessage.textContent = message;
@@ -283,7 +284,7 @@ function renderInquiries() {
       '<div class="admin-inquiry-card-top"><div><span class="panel-kicker">PRODUCT REQUEST</span><h3>' + escapeHtml(row.product_name) + '</h3></div>' +
       '<span class="inquiry-status ' + (row.status === "new" ? "status-new" : row.status === "in_review" ? "status-review" : row.status === "responded" ? "status-responded" : "status-closed") + '">' + inquiryStatusLabel(row.status) + '</span></div>' +
       '<p class="admin-inquiry-meta">' + escapeHtml(customer) + ' · ' + escapeHtml(row.user_id) + '</p>' +
-      '<p class="admin-inquiry-meta">' + escapeHtml(row.product_region || "Global") + ' · ' + money(row.product_price_cents) + ' · ' + escapeHtml(dateText(row.created_at)) + '</p>' +
+      '<p class="admin-inquiry-meta">' + escapeHtml(row.product_region || "Global") + ' · ' + moneyCents(row.product_price_cents) + ' · ' + escapeHtml(dateText(row.created_at)) + '</p>' +
       '<div class="admin-inquiry-message">' + escapeHtml(row.customer_message) + '</div>' +
       '<div class="admin-inquiry-controls">' +
         '<label>Status<select data-inquiry-status="' + escapeHtml(row.id) + '">' + statusOptions + '</select></label>' +
@@ -474,7 +475,7 @@ function renderWalletBalances(rows) {
   }
   host.innerHTML = rows.map((row) =>
     '<article class="wallet-activity-item">' +
-      '<strong>' + money(row.balance_cents) + '</strong>' +
+      '<strong>' + moneyCents(row.balance_cents) + '</strong>' +
       '<span>' + escapeHtml(row.user_id) + '</span>' +
       '<small>' + Number(row.entry_count || 0) + ' ledger entries · ' + escapeHtml(dateText(row.last_activity)) + '</small>' +
     '</article>'
@@ -489,7 +490,7 @@ function renderTopupActivity(rows) {
   }
   host.innerHTML = rows.map((row) =>
     '<article class="wallet-activity-item">' +
-      '<strong>' + money(row.amount_cents) + ' · ' + escapeHtml(String(row.pay_currency || "").toUpperCase()) + '</strong>' +
+      '<strong>' + moneyCents(row.amount_cents) + ' · ' + escapeHtml(String(row.pay_currency || "").toUpperCase()) + '</strong>' +
       '<span>' + escapeHtml(topupStatusLabel(row.status)) + '</span>' +
       '<small>' + escapeHtml(row.user_id) + '</small>' +
       '<small>' + escapeHtml(dateText(row.created_at)) + '</small>' +
@@ -506,7 +507,7 @@ function renderOrderActivity(rows) {
   host.innerHTML = rows.map((row) =>
     '<article class="wallet-activity-item">' +
       '<strong>' + escapeHtml(row.product_name) + '</strong>' +
-      '<span>' + money(row.total_cents) + ' · Qty ' + Number(row.quantity) + '</span>' +
+      '<span>' + moneyCents(row.total_cents) + ' · Qty ' + Number(row.quantity) + '</span>' +
       '<small>' + escapeHtml(row.user_id) + '</small>' +
       '<small>' + escapeHtml(dateText(row.created_at)) + '</small>' +
     '</article>'
