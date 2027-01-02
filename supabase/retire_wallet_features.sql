@@ -57,12 +57,29 @@ begin
 end;
 $$;
 
--- Hide all existing products until an administrator verifies the listing,
--- inventory and right to distribute it, then explicitly republishes it.
-update public.products set is_active = false;
+-- A private migration marker makes the one-time catalog hiding step safe to rerun.
+create table if not exists public.kardmarket_migrations (
+  migration_key text primary key,
+  applied_at timestamptz not null default now()
+);
+revoke all privileges on table public.kardmarket_migrations from public, anon, authenticated;
+
+do $$
+begin
+  if not exists (
+    select 1 from public.kardmarket_migrations
+    where migration_key = 'retire_wallet_features_v1'
+  ) then
+    -- Hide all old listings once, so previous unreviewed stock cannot remain public.
+    update public.products set is_active = false;
+    insert into public.kardmarket_migrations (migration_key)
+    values ('retire_wallet_features_v1');
+  end if;
+end;
+$$;
 
 commit;
 
--- Existing records are retained for accounting/audit. Keep a secure export.
+-- Existing wallet/order records are retained for accounting/audit. Keep a secure export.
 -- Do not restore the old wallet RPCs until a reviewed payment provider
 -- integration has replaced them.
