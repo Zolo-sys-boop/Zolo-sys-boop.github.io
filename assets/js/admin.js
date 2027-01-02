@@ -9,6 +9,7 @@ const authMessage = $("#auth-message");
 const feedback = $("#form-feedback");
 let currentUser = null;
 let products = [];
+let inquiries = [];
 let authCheckInProgress = false;
 
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
@@ -39,6 +40,7 @@ function showDashboard(user) {
   const identity = meta.preferred_username || meta.username || meta.name || user.id;
   $("#signed-in-as").textContent = "Signed in as " + identity;
   loadProducts();
+  loadInquiries();
 }
 
 async function checkAdmin(user) {
@@ -233,6 +235,120 @@ async function deleteProduct(id) {
   if ($("#product-id").value === id) setForm();
 }
 
+
+function inquiryStatusLabel(status) {
+  return ({
+    new: "New",
+    in_review: "In review",
+    responded: "Responded",
+    closed: "Closed"
+  })[status] || "Unknown";
+}
+
+function setInquiryFeedback(message, isError = false) {
+  const node = $("#admin-inquiry-feedback");
+  node.textContent = message;
+  node.classList.toggle("error-text", isError);
+}
+
+function renderInquiries() {
+  const host = $("#admin-inquiry-list");
+  const total = $("#admin-inquiry-total");
+  total.textContent = String(inquiries.length);
+
+  if (!inquiries.length) {
+    host.innerHTML = '<p class="inquiry-empty">No product enquiries yet.</p>';
+    return;
+  }
+
+  const options = [
+    ["new", "New"],
+    ["in_review", "In review"],
+    ["responded", "Responded"],
+    ["closed", "Closed"]
+  ];
+
+  host.innerHTML = inquiries.map((row) => {
+    const statusOptions = options.map(([value, label]) =>
+      '<option value="' + value + '"' + (row.status === value ? " selected" : "") + '>' + label + '</option>'
+    ).join("");
+    const customer = row.customer_username
+      ? "@" + row.customer_username
+      : row.user_id;
+
+    return '<article class="admin-inquiry-card">' +
+      '<div class="admin-inquiry-card-top"><div><span class="panel-kicker">PRODUCT REQUEST</span><h3>' + escapeHtml(row.product_name) + '</h3></div>' +
+      '<span class="inquiry-status ' + (row.status === "new" ? "status-new" : row.status === "in_review" ? "status-review" : row.status === "responded" ? "status-responded" : "status-closed") + '">' + inquiryStatusLabel(row.status) + '</span></div>' +
+      '<p class="admin-inquiry-meta">' + escapeHtml(customer) + ' · ' + escapeHtml(row.user_id) + '</p>' +
+      '<p class="admin-inquiry-meta">' + escapeHtml(row.product_region || "Global") + ' · ' + money(row.product_price_cents) + ' · ' + escapeHtml(dateText(row.created_at)) + '</p>' +
+      '<div class="admin-inquiry-message">' + escapeHtml(row.customer_message) + '</div>' +
+      '<div class="admin-inquiry-controls">' +
+        '<label>Status<select data-inquiry-status="' + escapeHtml(row.id) + '">' + statusOptions + '</select></label>' +
+        '<label>Reply to customer<textarea data-inquiry-reply="' + escapeHtml(row.id) + '" rows="2" maxlength="600" placeholder="Write a helpful update...">' + escapeHtml(row.admin_reply || "") + '</textarea></label>' +
+        '<button class="button button-dark save-inquiry" data-inquiry-id="' + escapeHtml(row.id) + '" type="button">Save update ↗</button>' +
+      '</div>' +
+    '</article>';
+  }).join("");
+
+  host.querySelectorAll(".save-inquiry").forEach((button) => {
+    button.addEventListener("click", () => updateInquiry(button.dataset.inquiryId));
+  });
+}
+
+async function loadInquiries() {
+  if (!currentUser || !supabase) return;
+  const host = $("#admin-inquiry-list");
+  host.innerHTML = '<p class="inquiry-empty">Loading enquiries…</p>';
+  const { data, error } = await supabase
+    .from("product_inquiries")
+    .select("id,user_id,customer_username,product_name,product_region,product_price_cents,customer_message,status,admin_reply,created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    host.innerHTML = '<p class="inquiry-empty error-text">Could not load enquiries. Run supabase/product_inquiries.sql in Supabase SQL Editor, then refresh this page.</p>';
+    setInquiryFeedback(error.message, true);
+    return;
+  }
+
+  inquiries = Array.isArray(data) ? data : [];
+  setInquiryFeedback(inquiries.length + (inquiries.length === 1 ? " enquiry loaded." : " enquiries loaded."));
+  renderInquiries();
+}
+
+async function updateInquiry(id) {
+  if (!currentUser || !supabase) return;
+  const statusInput = document.querySelector('[data-inquiry-status="' + CSS.escape(id) + '"]');
+  const replyInput = document.querySelector('[data-inquiry-reply="' + CSS.escape(id) + '"]');
+  const button = document.querySelector('[data-inquiry-id="' + CSS.escape(id) + '"]');
+  const status = statusInput?.value;
+  const reply = replyInput?.value.trim() || "";
+
+  if (!["new", "in_review", "responded", "closed"].includes(status)) {
+    setInquiryFeedback("Choose a valid enquiry status.", true);
+    return;
+  }
+  if (reply.length > 600) {
+    setInquiryFeedback("Customer replies must be 600 characters or fewer.", true);
+    return;
+  }
+
+  button.disabled = true;
+  const { error } = await supabase
+    .from("product_inquiries")
+    .update({ status, admin_reply: reply })
+    .eq("id", id);
+  button.disabled = false;
+
+  if (error) {
+    setInquiryFeedback("Could not update the enquiry: " + error.message, true);
+    return;
+  }
+
+  setInquiryFeedback("Enquiry updated. The customer can see the status and reply in their account.");
+  await loadInquiries();
+}
+
 function toast(message) {
   const node = $("#toast");
   node.textContent = message;
@@ -250,6 +366,7 @@ $("#telegram-login").addEventListener("click", beginLogin);
 $("#product-form").addEventListener("submit", saveProduct);
 $("#cancel-edit").addEventListener("click", () => setForm());
 $("#refresh-products").addEventListener("click", loadProducts);
+$("#refresh-admin-inquiries").addEventListener("click", loadInquiries);
 $("#sign-out").addEventListener("click", signOut);
 
 if (!supabase || !isSupabaseConfigured()) {
