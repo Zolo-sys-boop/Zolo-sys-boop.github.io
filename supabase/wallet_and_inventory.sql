@@ -66,6 +66,7 @@ create table if not exists public.gift_card_inventory (
   code_ciphertext text not null,
   code_iv text not null,
   code_fingerprint text not null,
+  uploaded_by uuid references auth.users(id) on delete restrict,
   status text not null default 'available' check (status in ('available','delivered','void')),
   order_id uuid references public.digital_orders(id) on delete restrict,
   delivered_to uuid references auth.users(id) on delete restrict,
@@ -78,6 +79,8 @@ create table if not exists public.gift_card_inventory (
     (status <> 'delivered' and order_id is null and delivered_to is null and delivered_at is null)
   )
 );
+
+alter table public.gift_card_inventory add column if not exists uploaded_by uuid references auth.users(id) on delete restrict;
 
 create index if not exists gift_card_inventory_available_idx
   on public.gift_card_inventory(product_id, created_at, id)
