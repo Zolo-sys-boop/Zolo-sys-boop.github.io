@@ -1,7 +1,7 @@
 -- KARDMARKET financial feature retirement
 -- Run this in Supabase SQL Editor before deploying the catalog-only frontend.
 -- This disables legacy wallet RPCs and direct access while preserving existing
--- wallet tables and records for audit/reconciliation. It does not erase balances.
+-- wallet/order tables and records for audit/reconciliation. It does not erase balances.
 begin;
 
 do $$
@@ -35,7 +35,6 @@ begin
 end;
 $$;
 
--- Disable table access through the browser API. Existing records are retained.
 do $$
 declare
   table_name text;
@@ -58,8 +57,12 @@ begin
 end;
 $$;
 
+-- Hide all existing products until an administrator verifies the listing,
+-- inventory and right to distribute it, then explicitly republishes it.
+update public.products set is_active = false;
+
 commit;
 
--- After running this migration, check Supabase API logs and keep an offline
--- export of historical records for accounting. Re-enable no legacy wallet RPC
--- until a reviewed payment/custody provider integration replaces it.
+-- Existing records are retained for accounting/audit. Keep a secure export.
+-- Do not restore the old wallet RPCs until a reviewed payment provider
+-- integration has replaced them.
