@@ -446,4 +446,30 @@ $$;
 revoke all on function public.admin_gift_card_stock_counts() from public, anon, authenticated;
 grant execute on function public.admin_gift_card_stock_counts() to service_role;
 
+create or replace function public.admin_wallet_balances()
+returns table(user_id uuid, balance_cents bigint, entry_count bigint, last_activity timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $
+begin
+  if not public.is_admin() then
+    raise exception 'Administrator access required';
+  end if;
+
+  return query
+  select l.user_id,
+    coalesce(sum(l.delta_cents), 0)::bigint,
+    count(*)::bigint,
+    max(l.created_at)
+  from public.account_ledger l
+  group by l.user_id
+  order by sum(l.delta_cents) desc;
+end;
+$;
+
+revoke all on function public.admin_wallet_balances() from public, anon;
+grant execute on function public.admin_wallet_balances() to authenticated;
+
 commit;
