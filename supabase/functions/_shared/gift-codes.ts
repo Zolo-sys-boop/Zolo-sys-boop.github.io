@@ -1,5 +1,11 @@
 const encoder = new TextEncoder();
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 function readSecret(name: string): Uint8Array {
   const value = Deno.env.get(name);
   if (!value) throw new Error("Missing Edge Function secret: " + name);
@@ -20,7 +26,7 @@ let fingerprintKeyPromise: Promise<CryptoKey> | undefined;
 function encryptionKey(): Promise<CryptoKey> {
   encryptionKeyPromise ??= crypto.subtle.importKey(
     "raw",
-    readSecret("GIFT_CARD_ENCRYPTION_KEY"),
+    toArrayBuffer(readSecret("GIFT_CARD_ENCRYPTION_KEY")),
     { name: "AES-GCM" },
     false,
     ["encrypt", "decrypt"],
@@ -31,7 +37,7 @@ function encryptionKey(): Promise<CryptoKey> {
 function fingerprintKey(): Promise<CryptoKey> {
   fingerprintKeyPromise ??= crypto.subtle.importKey(
     "raw",
-    readSecret("GIFT_CARD_FINGERPRINT_KEY"),
+    toArrayBuffer(readSecret("GIFT_CARD_FINGERPRINT_KEY")),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -60,7 +66,7 @@ export async function encryptGiftCode(code: string): Promise<{
 }> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encrypted = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
+    { name: "AES-GCM", iv: toArrayBuffer(iv) },
     await encryptionKey(),
     encoder.encode(code),
   );
@@ -81,9 +87,9 @@ export async function encryptGiftCode(code: string): Promise<{
 
 export async function decryptGiftCode(ciphertext: string, iv: string): Promise<string> {
   const decrypted = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64(iv) },
+    { name: "AES-GCM", iv: toArrayBuffer(fromBase64(iv)) },
     await encryptionKey(),
-    fromBase64(ciphertext),
+    toArrayBuffer(fromBase64(ciphertext)),
   );
   return new TextDecoder().decode(decrypted);
 }
