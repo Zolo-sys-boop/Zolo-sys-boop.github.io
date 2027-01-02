@@ -12,7 +12,7 @@ A Telegram-authenticated digital-goods storefront with Supabase product manageme
 - Immutable account ledger; browser clients cannot directly add or edit balances.
 - Atomic checkout: database verifies product price, balance and stock, debits the ledger and allocates inventory in one transaction.
 - Encrypted gift-card code storage and buyer-only code reveal after checkout.
-- Admin panel for product listings, incoming enquiries and encrypted code stock.
+- Admin panel for product listings, incoming enquiries, encrypted code stock, and read-only customer balance/top-up/order activity.
 - Row Level Security. Only explicitly approved administrators can change product listings or review customer-wide information.
 
 ## Important scope
