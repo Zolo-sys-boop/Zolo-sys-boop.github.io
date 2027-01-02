@@ -47,6 +47,55 @@
           <strong>Account ready.</strong>
           You can browse the catalog while signed in. Product availability and final payment arrangements must be confirmed with the store before purchase.
         </div>
+        <section class="account-wallet-panel" id="wallet-panel">
+          <div class="account-wallet-heading">
+            <div><span class="panel-kicker">YOUR STORE BALANCE</span><h2>Available balance</h2></div>
+            <strong class="account-balance-value" id="wallet-balance">$0.00</strong>
+          </div>
+          <div class="account-wallet-grid">
+            <article class="account-wallet-card">
+              <span class="panel-kicker">ADD FUNDS</span>
+              <h3>Crypto top-up</h3>
+              <p>Choose a USD amount and pay using BTC, LTC or XMR. The balance updates after the payment provider verifies completion.</p>
+              <form id="wallet-topup-form">
+                <label for="topup-amount">Amount in USD</label>
+                <input id="topup-amount" type="number" min="10" max="1000" step="0.01" value="25.00" required>
+                <label for="topup-currency">Pay with</label>
+                <select id="topup-currency">
+                  <option value="btc">Bitcoin (BTC)</option>
+                  <option value="ltc">Litecoin (LTC)</option>
+                  <option value="xmr">Monero (XMR)</option>
+                </select>
+                <button class="button button-dark" id="topup-submit" type="submit">Create payment ↗</button>
+                <p class="form-feedback" id="topup-feedback" role="status" aria-live="polite"></p>
+              </form>
+              <div class="topup-payment hidden" id="topup-payment">
+                <span class="panel-kicker">PAYMENT REQUEST</span>
+                <p>Send exactly <strong id="topup-pay-amount">—</strong> <span id="topup-pay-currency">—</span> to:</p>
+                <code id="topup-pay-address"></code>
+                <button class="text-button" id="copy-topup-address" type="button">Copy address</button>
+                <p class="topup-warning">Only send the selected cryptocurrency to this address. Your balance is not credited until payment verification finishes.</p>
+                <p class="topup-reference" id="topup-reference"></p>
+              </div>
+            </article>
+            <article class="account-wallet-card">
+              <div class="account-inquiries-heading">
+                <span class="panel-kicker">PAYMENT HISTORY</span>
+                <button class="text-button" id="refresh-wallet" type="button">Refresh ↻</button>
+              </div>
+              <div id="wallet-topup-history" class="wallet-history-list"><p class="inquiry-empty">Your top-ups will appear here.</p></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="account-order-panel">
+          <div class="account-inquiries-heading">
+            <div><span class="panel-kicker">PURCHASES</span><h2>Your digital orders</h2></div>
+            <button class="text-button" id="refresh-orders" type="button">Refresh ↻</button>
+          </div>
+          <p class="account-order-help">Completed gift-card purchases are available here. Use View codes to reveal a delivery again.</p>
+          <div id="digital-order-history" class="digital-order-list"><p class="inquiry-empty">Your purchases will appear here.</p></div>
+        </section>
 
         <section class="account-info-grid" id="customer-inquiries-section">
           <article class="account-info-card account-info-card-wide">
