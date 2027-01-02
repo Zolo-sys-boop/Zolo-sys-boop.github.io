@@ -41,6 +41,7 @@ function showDashboard(user) {
   $("#signed-in-as").textContent = "Signed in as " + identity;
   loadProducts();
   loadInquiries();
+  loadGiftStockCounts();
 }
 
 async function checkAdmin(user) {
@@ -154,6 +155,7 @@ async function loadProducts() {
   }
   products = Array.isArray(data) ? data : [];
   renderInventory();
+  populateGiftStockProductSelect();
 }
 
 async function saveProduct(event) {
@@ -349,6 +351,97 @@ async function updateInquiry(id) {
   await loadInquiries();
 }
 
+
+function populateGiftStockProductSelect() {
+  const select = $("#gift-stock-product");
+  if (!select) return;
+  const selected = select.value;
+  select.innerHTML = '<option value="">Choose a product…</option>' + products.map((product) =>
+    '<option value="' + escapeHtml(product.id) + '">' + escapeHtml(product.name) + (product.is_active ? "" : " (hidden)") + '</option>'
+  ).join("");
+  if (products.some((product) => product.id === selected)) select.value = selected;
+}
+
+function setGiftStockFeedback(message, isError = false) {
+  const node = $("#gift-stock-feedback");
+  node.textContent = message;
+  node.classList.toggle("error-text", isError);
+}
+
+function renderGiftStockCounts(items) {
+  const host = $("#gift-stock-counts");
+  if (!host) return;
+  if (!items.length) {
+    host.innerHTML = '<p class="inquiry-empty">No product inventory found. Add product listings and stock codes to see counts.</p>';
+    return;
+  }
+  host.innerHTML = items.map((item) =>
+    '<article class="gift-stock-count-item">' +
+      '<strong>' + escapeHtml(item.product_name) + '</strong>' +
+      '<span><b>' + Number(item.available_count || 0) + '</b> available</span>' +
+      '<span>' + Number(item.delivered_count || 0) + ' delivered</span>' +
+    '</article>'
+  ).join("");
+}
+
+async function loadGiftStockCounts() {
+  if (!currentUser || !supabase) return;
+  const host = $("#gift-stock-counts");
+  host.innerHTML = '<p class="inquiry-empty">Loading inventory counts…</p>';
+  const { data, error } = await supabase.functions.invoke("admin-inventory", {
+    body: { action: "list" }
+  });
+
+  if (error || !Array.isArray(data?.items)) {
+    host.innerHTML = '<p class="inquiry-empty error-text">Inventory endpoint is not ready. Deploy the admin-inventory Edge Function and run the wallet/inventory SQL migration.</p>';
+    return;
+  }
+  renderGiftStockCounts(data.items);
+}
+
+async function addGiftStock(event) {
+  event.preventDefault();
+  if (!currentUser || !supabase) return;
+
+  const productId = $("#gift-stock-product").value;
+  const codes = $("#gift-stock-codes").value
+    .split(/\r?\n/)
+    .map((code) => code.trim())
+    .filter(Boolean);
+
+  if (!productId) {
+    setGiftStockFeedback("Choose a product first.", true);
+    return;
+  }
+  if (!codes.length || codes.length > 100) {
+    setGiftStockFeedback("Paste between 1 and 100 gift-card codes, one per line.", true);
+    return;
+  }
+
+  const button = $("#gift-stock-submit");
+  button.disabled = true;
+  setGiftStockFeedback("Encrypting and adding stock…");
+  try {
+    const { data, error } = await supabase.functions.invoke("admin-inventory", {
+      body: { action: "add", productId, codes }
+    });
+    if (error || data?.error) {
+      setGiftStockFeedback(data?.error || error?.message || "Could not add inventory.", true);
+      return;
+    }
+
+    $("#gift-stock-codes").value = "";
+    setGiftStockFeedback(
+      Number(data.added || 0) + " codes added. " + Number(data.duplicatesSkipped || 0) + " duplicate codes skipped."
+    );
+    await loadGiftStockCounts();
+  } catch (error) {
+    setGiftStockFeedback(error?.message || "Could not add inventory.", true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function toast(message) {
   const node = $("#toast");
   node.textContent = message;
@@ -367,6 +460,8 @@ $("#product-form").addEventListener("submit", saveProduct);
 $("#cancel-edit").addEventListener("click", () => setForm());
 $("#refresh-products").addEventListener("click", loadProducts);
 $("#refresh-admin-inquiries").addEventListener("click", loadInquiries);
+$("#gift-stock-form").addEventListener("submit", addGiftStock);
+$("#refresh-gift-stock").addEventListener("click", loadGiftStockCounts);
 $("#sign-out").addEventListener("click", signOut);
 
 if (!supabase || !isSupabaseConfigured()) {
