@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/functions/**"
       - "supabase/config.toml"
+      - ".github/workflows/**"
       - "assets/js/**"
       - "index.html"
       - "account.html"
