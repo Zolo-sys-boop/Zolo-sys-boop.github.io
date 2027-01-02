@@ -218,9 +218,6 @@ async function loadProducts() {
   if (!host) return;
 
   try {
-    const host = $("#product-grid");
-    if (!host) return;
-  
     if (!supabase || !isSupabaseConfigured()) {
       host.innerHTML = '<div class="state"><strong>Store setup incomplete.</strong>The owner must connect the Supabase project.</div>';
       return;
