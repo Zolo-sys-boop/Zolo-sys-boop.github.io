@@ -175,12 +175,11 @@ async function purchaseSelectedProduct(event) {
     $("#buy-delivery-codes").innerHTML = renderDeliveredCodes(delivery.codes);
   }
 
-  await loadStockCounts();
-  renderProducts();
+  if (await loadStockCounts()) renderProducts();
 }
 
 async function loadStockCounts() {
-  if (!supabase || !state.products.length) return;
+  if (!supabase || !state.products.length) return true;
   const productIds = state.products.map((product) => product.id);
   const { data, error } = await supabase.rpc("get_public_product_stock_counts", {
     p_product_ids: productIds,
@@ -188,10 +187,11 @@ async function loadStockCounts() {
   if (error) {
     state.stockCounts = new Map();
     const host = $("#product-grid");
-    if (host) host.innerHTML = '<div class="state"><strong>Inventory service is not ready.</strong>Store setup must finish the wallet and inventory database migration before purchases are enabled.</div>';
-    return;
+    if (host) host.innerHTML = '<div class="state"><strong>Inventory service is not ready.</strong>Run the wallet and inventory database migration before publishing this catalog.</div>';
+    return false;
   }
   state.stockCounts = new Map((data || []).map((row) => [row.product_id, Number(row.available_count) || 0]));
+  return true;
 }
 
 async function loadProducts() {
@@ -227,7 +227,7 @@ async function loadProducts() {
 
   state.products = Array.isArray(data) ? data : [];
   if (!state.products.some((item) => item.brand === state.filter)) state.filter = "all";
-  await loadStockCounts();
+  if (!(await loadStockCounts())) return;
   renderFilters();
   renderProducts();
 }
