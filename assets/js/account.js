@@ -9,6 +9,12 @@ const authMessage = document.getElementById("auth-message");
 const signOutButton = document.getElementById("sign-out");
 const inquiryList = document.getElementById("customer-inquiry-list");
 const refreshInquiriesButton = document.getElementById("refresh-customer-inquiries");
+const topupForm = document.getElementById("wallet-topup-form");
+const topupPayment = document.getElementById("topup-payment");
+const topupFeedback = document.getElementById("topup-feedback");
+const topupSubmit = document.getElementById("topup-submit");
+const topupHistory = document.getElementById("wallet-topup-history");
+const orderHistory = document.getElementById("digital-order-history");
 
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = (cents) => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format((Number(cents) || 0) / 100);
@@ -64,10 +70,173 @@ async function loadInquiries() {
     .limit(50);
 
   if (error) {
-    inquiryList.innerHTML = '<p class="inquiry-empty error-text">Could not load enquiries. The store database migration may not have been applied yet.</p>';
+    inquiryList.innerHTML = '<p class="inquiry-empty error-text">Could not load enquiries. The product enquiry migration may not be installed.</p>';
     return;
   }
   renderInquiries(Array.isArray(data) ? data : []);
+}
+
+function setTopupFeedback(message, isError = false) {
+  if (!topupFeedback) return;
+  topupFeedback.textContent = message;
+  topupFeedback.classList.toggle("error-text", isError);
+}
+
+function topupStatus(status) {
+  const labels = {
+    creating: "Creating",
+    waiting: "Waiting for payment",
+    confirming: "Confirming",
+    confirmed: "Confirmed",
+    sending: "Settling",
+    partially_paid: "Partially paid",
+    finished: "Credited",
+    failed: "Failed",
+    refunded: "Refunded",
+    expired: "Expired",
+    provider_error: "Provider error"
+  };
+  return labels[status] || "Unknown";
+}
+
+function renderTopups(rows) {
+  if (!topupHistory) return;
+  if (!rows.length) {
+    topupHistory.innerHTML = '<p class="inquiry-empty">No top-ups yet.</p>';
+    return;
+  }
+  topupHistory.innerHTML = rows.map((row) =>
+    '<article class="wallet-history-item">' +
+      '<div><strong>' + money(row.amount_cents) + '</strong><span>' + escapeHtml(String(row.pay_currency || "").toUpperCase()) + '</span></div>' +
+      '<span class="wallet-history-status">' + escapeHtml(topupStatus(row.status)) + '</span>' +
+      '<small>' + escapeHtml(dateText(row.created_at)) + '</small>' +
+    '</article>'
+  ).join("");
+}
+
+function renderCodes(codes) {
+  return codes.map((item) =>
+    '<article class="delivered-code">' +
+      '<span>GIFT CARD ' + item.item + '</span>' +
+      '<strong>' + escapeHtml(item.productName) + '</strong>' +
+      '<code>' + escapeHtml(item.code) + '</code>' +
+      '<button type="button" class="text-button copy-account-code" data-code="' + escapeHtml(item.code) + '">Copy code</button>' +
+    '</article>'
+  ).join("");
+}
+
+async function revealOrder(orderId, output) {
+  output.classList.remove("hidden");
+  output.innerHTML = '<p class="inquiry-empty">Retrieving your code…</p>';
+  const { data, error } = await supabase.functions.invoke("reveal-order-codes", {
+    body: { orderId }
+  });
+  if (error || !Array.isArray(data?.codes) || !data.codes.length) {
+    output.innerHTML = '<p class="inquiry-empty error-text">Code could not be revealed. Refresh and try again, or contact support with this order ID.</p>';
+    return;
+  }
+  output.innerHTML = renderCodes(data.codes);
+}
+
+function renderOrders(rows) {
+  if (!orderHistory) return;
+  if (!rows.length) {
+    orderHistory.innerHTML = '<p class="inquiry-empty">No purchases yet.</p>';
+    return;
+  }
+
+  orderHistory.innerHTML = rows.map((row) =>
+    '<article class="digital-order-item">' +
+      '<div class="digital-order-top"><div><strong>' + escapeHtml(row.product_name) + '</strong><span>Quantity ' + Number(row.quantity) + ' · ' + money(row.total_cents) + '</span></div><span class="inquiry-status status-responded">Delivered</span></div>' +
+      '<p class="customer-inquiry-meta">' + escapeHtml(dateText(row.created_at)) + ' · Order ' + escapeHtml(row.id) + '</p>' +
+      '<button class="text-button view-order-codes" data-order-id="' + escapeHtml(row.id) + '" type="button">View codes ↗</button>' +
+      '<div class="order-code-output hidden" id="order-codes-' + escapeHtml(row.id) + '"></div>' +
+    '</article>'
+  ).join("");
+
+  orderHistory.querySelectorAll(".view-order-codes").forEach((button) => {
+    button.addEventListener("click", () => {
+      const output = document.getElementById("order-codes-" + button.dataset.orderId);
+      revealOrder(button.dataset.orderId, output);
+    });
+  });
+}
+
+async function loadWalletData() {
+  if (!supabase) return;
+
+  const { data: balance, error: balanceError } = await supabase.rpc("wallet_my_balance_cents");
+  const balanceNode = document.getElementById("wallet-balance");
+  if (balanceNode) balanceNode.textContent = balanceError ? "Unavailable" : money(balance);
+
+  const [topupResult, orderResult] = await Promise.all([
+    supabase.from("wallet_topups")
+      .select("id,amount_cents,pay_currency,status,created_at")
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase.from("digital_orders")
+      .select("id,product_name,quantity,total_cents,status,created_at")
+      .order("created_at", { ascending: false })
+      .limit(30)
+  ]);
+
+  if (topupResult.error) {
+    if (topupHistory) topupHistory.innerHTML = '<p class="inquiry-empty error-text">Top-up history is unavailable. The wallet migration may not be installed.</p>';
+  } else renderTopups(topupResult.data || []);
+
+  if (orderResult.error) {
+    if (orderHistory) orderHistory.innerHTML = '<p class="inquiry-empty error-text">Order history is unavailable. The wallet and inventory migration may not be installed.</p>';
+  } else renderOrders(orderResult.data || []);
+}
+
+async function createTopup(event) {
+  event.preventDefault();
+  if (!supabase || !topupSubmit) return;
+
+  const amount = Number(document.getElementById("topup-amount").value);
+  const payCurrency = document.getElementById("topup-currency").value;
+  if (!Number.isFinite(amount) || amount < 10 || amount > 1000) {
+    setTopupFeedback("Enter an amount between $10 and $1,000.", true);
+    return;
+  }
+
+  topupSubmit.disabled = true;
+  setTopupFeedback("Creating your payment request…");
+  topupPayment.classList.add("hidden");
+
+  try {
+    const { data, error } = await supabase.functions.invoke("create-topup", {
+      body: { amountCents: Math.round(amount * 100), payCurrency }
+    });
+
+    if (error || !data?.payAddress || !data?.payAmount) {
+      setTopupFeedback(error?.message || data?.error || "The payment request could not be created.", true);
+      return;
+    }
+
+    document.getElementById("topup-pay-amount").textContent = data.payAmount;
+    document.getElementById("topup-pay-currency").textContent = String(data.payCurrency).toUpperCase();
+    document.getElementById("topup-pay-address").textContent = data.payAddress;
+    document.getElementById("topup-reference").textContent = "Top-up " + data.topupId + " · USD credit " + money(data.amountCents);
+    topupPayment.classList.remove("hidden");
+    setTopupFeedback("Payment request created. Your balance will update automatically after verified completion.");
+    await loadWalletData();
+  } catch (error) {
+    setTopupFeedback(error?.message || "Could not create the payment request.", true);
+  } finally {
+    topupSubmit.disabled = false;
+  }
+}
+
+async function copyTopupAddress() {
+  const address = document.getElementById("topup-pay-address")?.textContent || "";
+  if (!address) return;
+  try {
+    await navigator.clipboard.writeText(address);
+    document.getElementById("copy-topup-address").textContent = "Copied";
+  } catch {
+    setTopupFeedback("Copy is unavailable in this browser. Select the address and copy it manually.", true);
+  }
 }
 
 function showSignedOut(message, isError = false) {
@@ -85,6 +254,7 @@ function showAccount(user) {
   if (name) name.textContent = displayName(user);
   if (username) username.textContent = meta.preferred_username || meta.username ? "@" + (meta.preferred_username || meta.username) : "Signed in with Telegram";
   loadInquiries();
+  loadWalletData();
 }
 
 async function beginLogin() {
@@ -112,6 +282,21 @@ if (!supabase || !isSupabaseConfigured()) {
 } else {
   if (loginButton) loginButton.addEventListener("click", beginLogin);
   if (refreshInquiriesButton) refreshInquiriesButton.addEventListener("click", loadInquiries);
+  document.getElementById("refresh-wallet")?.addEventListener("click", loadWalletData);
+  document.getElementById("refresh-orders")?.addEventListener("click", loadWalletData);
+  topupForm?.addEventListener("submit", createTopup);
+  document.getElementById("copy-topup-address")?.addEventListener("click", copyTopupAddress);
+
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest(".copy-account-code");
+    if (!button) return;
+    try {
+      await navigator.clipboard.writeText(button.dataset.code || "");
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Select and copy";
+    }
+  });
 
   supabase.auth.onAuthStateChange((event, session) => {
     if (session?.user) showAccount(session.user);
@@ -132,3 +317,9 @@ if (signOutButton && supabase) {
     if (error) setMessage("Sign-out failed: " + error.message, true);
   });
 }
+
+window.setInterval(() => {
+  if (document.visibilityState === "visible" && !dashboard?.classList.contains("hidden")) {
+    loadWalletData();
+  }
+}, 30000);
