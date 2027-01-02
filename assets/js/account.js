@@ -137,7 +137,7 @@ function renderTopups(rows) {
 function renderCodes(codes) {
   return codes.map((item) =>
     '<article class="delivered-code">' +
-      '<span>GIFT CARD ' + item.item + '</span>' +
+      '<span>GIFT CARD ' + escapeHtml(item.item ?? "") + '</span>' +
       '<strong>' + escapeHtml(item.productName) + '</strong>' +
       '<code>' + escapeHtml(item.code) + '</code>' +
       '<button type="button" class="text-button copy-account-code" data-code="' + escapeHtml(item.code) + '">Copy code</button>' +
@@ -148,14 +148,18 @@ function renderCodes(codes) {
 async function revealOrder(orderId, output) {
   output.classList.remove("hidden");
   output.innerHTML = '<p class="inquiry-empty">Retrieving your code…</p>';
-  const { data, error } = await supabase.functions.invoke("reveal-order-codes", {
-    body: { orderId }
-  });
-  if (error || !Array.isArray(data?.codes) || !data.codes.length) {
-    output.innerHTML = '<p class="inquiry-empty error-text">Code could not be revealed. Refresh and try again, or contact support with this order ID.</p>';
-    return;
+  try {
+    const { data, error } = await supabase.functions.invoke("reveal-order-codes", {
+      body: { orderId }
+    });
+    if (error || !Array.isArray(data?.codes) || !data.codes.length) {
+      output.innerHTML = '<p class="inquiry-empty error-text">Code could not be revealed. Refresh and try again, or contact support with this order ID.</p>';
+      return;
+    }
+    output.innerHTML = renderCodes(data.codes);
+  } catch {
+    output.innerHTML = '<p class="inquiry-empty error-text">The code service could not be reached. Check your connection and try again.</p>';
   }
-  output.innerHTML = renderCodes(data.codes);
 }
 
 function renderOrders(rows) {
