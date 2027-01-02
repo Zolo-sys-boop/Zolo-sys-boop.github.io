@@ -14,7 +14,7 @@ The product "Enquire" link contacts the configured support account. It is not a 
 
 ## Existing Supabase projects
 
-Before deploying this version, run \`supabase/retire_wallet_features.sql\` in the Supabase SQL Editor. It revokes browser access to old wallet and order functions/tables and hides every existing product until it has been reviewed. Existing wallet/order rows are preserved and should be retained for accounting and reconciliation.
+Before deploying this version, run `supabase/retire_wallet_features.sql` in the Supabase SQL Editor. It revokes browser access to old wallet and order functions/tables and hides every existing product until it has been reviewed. Existing wallet/order rows are preserved and should be retained for accounting and reconciliation.
 
 Do not run the old wallet/cart setup scripts. They are marked deprecated.
 
