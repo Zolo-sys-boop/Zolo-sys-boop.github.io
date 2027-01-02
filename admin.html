@@ -91,6 +91,29 @@
           </form>
           <div class="gift-stock-counts" id="gift-stock-counts"><p class="inquiry-empty">Inventory counts will appear here.</p></div>
         </section>
+
+        <section class="wallet-activity-admin">
+          <div class="inquiry-admin-heading">
+            <div><span class="panel-kicker">04 / CUSTOMER ACCOUNTS</span><h2>Wallet & order activity</h2></div>
+            <button class="text-button" id="refresh-wallet-activity" type="button">Refresh ↻</button>
+          </div>
+          <p class="inquiry-admin-help">Read-only account balances, verified crypto top-ups and completed store orders. Balance changes are written only by the payment verifier or purchase transaction.</p>
+          <p class="form-feedback" id="wallet-activity-feedback" role="status" aria-live="polite"></p>
+          <div class="wallet-activity-grid">
+            <article class="wallet-activity-card">
+              <span class="panel-kicker">CUSTOMER BALANCES</span>
+              <div id="admin-customer-balances" class="wallet-activity-list"><p class="inquiry-empty">Loading balances…</p></div>
+            </article>
+            <article class="wallet-activity-card">
+              <span class="panel-kicker">RECENT TOP-UPS</span>
+              <div id="admin-topup-activity" class="wallet-activity-list"><p class="inquiry-empty">Loading top-ups…</p></div>
+            </article>
+            <article class="wallet-activity-card">
+              <span class="panel-kicker">RECENT PURCHASES</span>
+              <div id="admin-order-activity" class="wallet-activity-list"><p class="inquiry-empty">Loading orders…</p></div>
+            </article>
+          </div>
+        </section>
         <section class="inquiry-admin-panel">
           <div class="inquiry-admin-heading">
             <div><span class="panel-kicker">03 / CUSTOMER SERVICE</span><h2>Product enquiries <span id="admin-inquiry-total">0</span></h2></div>
