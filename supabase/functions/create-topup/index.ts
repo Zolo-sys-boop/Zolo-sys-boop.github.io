@@ -74,31 +74,44 @@ Deno.serve(async (req: Request) => {
     const { error: savePaymentError } = await service
       .from("wallet_topups")
       .update({
-        status: "waiting",
         provider_payment_id: paymentId,
         pay_address: String(providerData.pay_address),
         pay_amount: providerData.pay_amount ? String(providerData.pay_amount) : null,
         expiration_estimate_date: providerData.expiration_estimate_date || null,
       })
-      .eq("id", topupId);
+      .eq("id", topupId)
+      .is("provider_payment_id", null);
 
     if (savePaymentError) {
       return jsonResponse({ error: "Payment was created but its details could not be saved. Contact support with top-up ID " + topupId }, 500);
     }
 
-    // The documented POST /payment response guarantees payment_id and pay_address.
-    // Retrieve the payment details to obtain the exact crypto amount due.
+    // Only move a newly-created request to waiting. A very fast callback may
+    // already have advanced the top-up to confirming or finished.
+    await service.from("wallet_topups")
+      .update({ status: "waiting" })
+      .eq("id", topupId)
+      .eq("status", "creating");
+
+    // Retrieve the provider's authoritative payment snapshot and exact pay amount.
     const detailsResponse = await fetch("https://api.nowpayments.io/v1/payment/" + encodeURIComponent(paymentId), {
       headers: { "x-api-key": apiKey },
+      signal: AbortSignal.timeout(1800),
     });
     if (!detailsResponse.ok) {
-      return jsonResponse({ error: "Payment was created, but the exact crypto amount could not be retrieved. Refresh top-up history or contact support with ID " + topupId }, 502);
+      return jsonResponse({ error: "Payment was created, but its exact amount could not be verified yet. Refresh top-up history or contact support with ID " + topupId }, 502);
     }
 
     const details = await detailsResponse.json();
-    const payAmount = providerData.pay_amount ?? details.pay_amount;
-    if (!payAmount || String(details.payment_id ?? paymentId) !== paymentId || String(details.order_id ?? topupId) !== topupId) {
-      return jsonResponse({ error: "Payment was created, but its provider details could not be verified. Contact support with ID " + topupId }, 502);
+    const payAmount = details.pay_amount ?? providerData.pay_amount;
+    if (!payAmount ||
+        String(details.payment_id ?? "") !== paymentId ||
+        String(details.order_id ?? "") !== topupId ||
+        String(details.price_currency ?? "").toLowerCase() !== "usd" ||
+        Math.round(Number(details.price_amount) * 100) !== amountCents ||
+        String(details.pay_currency ?? "").toLowerCase() !== payCurrency ||
+        String(details.pay_address ?? providerData.pay_address) !== String(providerData.pay_address)) {
+      return jsonResponse({ error: "Payment was created, but its provider details did not match the request. Contact support with ID " + topupId }, 502);
     }
 
     await service.from("wallet_topups")
@@ -106,7 +119,8 @@ Deno.serve(async (req: Request) => {
         pay_amount: String(payAmount),
         expiration_estimate_date: details.expiration_estimate_date || providerData.expiration_estimate_date || null,
       })
-      .eq("id", topupId);
+      .eq("id", topupId)
+      .neq("status", "finished");
 
     return jsonResponse({
       topupId,
