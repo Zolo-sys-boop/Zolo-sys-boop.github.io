@@ -135,7 +135,7 @@ async function purchaseSelectedProduct(event) {
     return;
   }
 
-  const key = product.id + ":" + quantity;
+  const key = product.id;
   let requestKey = state.requestKeys.get(key);
   if (!requestKey) {
     requestKey = crypto.randomUUID();
@@ -175,7 +175,7 @@ async function purchaseSelectedProduct(event) {
     $("#buy-delivery-codes").innerHTML = renderDeliveredCodes(delivery.codes);
   }
 
-  const counts = await loadStockCounts();
+  await loadStockCounts();
   renderProducts();
 }
 
