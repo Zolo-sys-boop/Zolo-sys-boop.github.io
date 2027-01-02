@@ -34,21 +34,12 @@ function stockLabel(status) {
   return '<span class="stock">In stock</span>';
 }
 
-function supportUrl(product) {
-  const username = String(CONFIG.SUPPORT_TELEGRAM || "").replace(/^@/, "").trim();
-  const message = "Hello, I would like to ask about: " + product.name + " (" + (product.region || "Global") + ").";
-  if (/^[A-Za-z0-9_]{5,32}$/.test(username) && !username.toLowerCase().includes("your_")) {
-    return "https://t.me/" + username + "?text=" + encodeURIComponent(message);
-  }
-  return CONFIG.SUPPORT_URL || "https://t.me/KardMarketAdmin";
-}
-
 function card(product) {
   const isOut = product.stock_status === "out";
   const badge = product.badge || "DIGITAL";
   const action = isOut
     ? ""
-    : '<a class="add" href="' + escapeHtml(supportUrl(product)) + '" target="_blank" rel="noopener noreferrer">Enquire ↗</a>';
+    : '<button class="add" type="button" data-inquire="' + escapeHtml(product.id) + '" aria-label="Enquire about ' + escapeHtml(product.name) + '">Enquire ↗</button>';
 
   return '<article class="card">' +
     '<div class="card-top"><span class="card-brand">' + escapeHtml(product.brand) + '</span><span class="card-badge ' + (product.is_featured ? "hot" : "") + '">' + escapeHtml(badge) + '</span></div>' +
@@ -82,6 +73,83 @@ function renderProducts() {
   if (stockNode) stockNode.textContent = String(available);
   if (listingNode) listingNode.textContent = String(state.products.length);
   if (ticker) ticker.innerHTML = "<b>" + available + "</b> in stock";
+}
+
+function setInquiryFeedback(message, isError = false) {
+  const node = $("#inquiry-feedback");
+  node.textContent = message;
+  node.classList.toggle("error", isError);
+}
+
+function openInquiry(productId) {
+  const product = state.products.find((item) => item.id === productId);
+  const dialog = $("#inquiry-dialog");
+  if (!product || !dialog) return;
+
+  $("#inquiry-product-id").value = product.id;
+  $("#inquiry-product-summary").textContent =
+    product.name + " · " + (product.region || "Global") + " · " + money(product.price_usd);
+  $("#inquiry-message").value = "";
+  setInquiryFeedback("");
+  dialog.showModal();
+  $("#inquiry-message").focus();
+}
+
+function closeInquiry() {
+  const dialog = $("#inquiry-dialog");
+  if (dialog?.open) dialog.close();
+}
+
+function showInquiryToast(message) {
+  const node = $("#inquiry-toast");
+  node.textContent = message;
+  node.classList.add("show");
+  window.setTimeout(() => node.classList.remove("show"), 4200);
+}
+
+async function submitInquiry(event) {
+  event.preventDefault();
+  const supabase = getSupabase();
+  const productId = $("#inquiry-product-id").value;
+  const message = $("#inquiry-message").value.trim();
+  const button = $("#inquiry-submit");
+
+  if (!supabase || !isSupabaseConfigured()) {
+    setInquiryFeedback("The enquiry service is not configured yet.", true);
+    return;
+  }
+  if (message.length < 10 || message.length > 800) {
+    setInquiryFeedback("Please enter a message between 10 and 800 characters.", true);
+    return;
+  }
+
+  button.disabled = true;
+  setInquiryFeedback("Sending your enquiry…");
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !sessionData.session?.user) {
+      setInquiryFeedback("Your session has expired. Sign in again before sending an enquiry.", true);
+      return;
+    }
+
+    const { data, error } = await supabase.rpc("submit_product_inquiry", {
+      p_product_id: productId,
+      p_message: message
+    });
+
+    if (error) {
+      setInquiryFeedback(error.message, true);
+      return;
+    }
+
+    closeInquiry();
+    $("#inquiry-form").reset();
+    showInquiryToast("Enquiry sent. You can track its status from your Account page.");
+  } catch (error) {
+    setInquiryFeedback(error?.message || "The enquiry could not be sent. Please try again.", true);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function loadProducts() {
@@ -122,6 +190,18 @@ async function loadProducts() {
   renderProducts();
 }
 
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-inquire]");
+  if (button) openInquiry(button.dataset.inquire);
+});
+
+$("#inquiry-close").addEventListener("click", closeInquiry);
+$("#inquiry-cancel").addEventListener("click", closeInquiry);
+$("#inquiry-dialog").addEventListener("click", (event) => {
+  if (event.target === $("#inquiry-dialog")) closeInquiry();
+});
+$("#inquiry-form").addEventListener("submit", submitInquiry);
+
 const year = $("#year");
 if (year) year.textContent = new Date().getFullYear();
 
@@ -132,6 +212,7 @@ if (client) {
     if (event === "SIGNED_OUT") {
       state.products = [];
       renderProducts();
+      closeInquiry();
     }
   });
 }
