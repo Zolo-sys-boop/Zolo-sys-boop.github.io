@@ -63,36 +63,59 @@ Deno.serve(async (req: Request) => {
     }
 
     const providerData = await providerResponse.json().catch(() => ({}));
-    if (!providerResponse.ok || !providerData.payment_id || !providerData.pay_address || !providerData.pay_amount) {
+    if (!providerResponse.ok || !providerData.payment_id || !providerData.pay_address) {
       await service.from("wallet_topups").update({ status: "provider_error" }).eq("id", topupId);
       return jsonResponse({
         error: providerData.message || "The provider could not create a payment. Check the selected coin and minimum payment.",
       }, 502);
     }
 
-    const { error: updateError } = await service
+    const paymentId = String(providerData.payment_id);
+    const { error: savePaymentError } = await service
       .from("wallet_topups")
       .update({
         status: "waiting",
-        provider_payment_id: String(providerData.payment_id),
+        provider_payment_id: paymentId,
         pay_address: String(providerData.pay_address),
-        pay_amount: String(providerData.pay_amount),
+        pay_amount: providerData.pay_amount ? String(providerData.pay_amount) : null,
         expiration_estimate_date: providerData.expiration_estimate_date || null,
       })
       .eq("id", topupId);
 
-    if (updateError) {
+    if (savePaymentError) {
       return jsonResponse({ error: "Payment was created but its details could not be saved. Contact support with top-up ID " + topupId }, 500);
     }
 
+    // The documented POST /payment response guarantees payment_id and pay_address.
+    // Retrieve the payment details to obtain the exact crypto amount due.
+    const detailsResponse = await fetch("https://api.nowpayments.io/v1/payment/" + encodeURIComponent(paymentId), {
+      headers: { "x-api-key": apiKey },
+    });
+    if (!detailsResponse.ok) {
+      return jsonResponse({ error: "Payment was created, but the exact crypto amount could not be retrieved. Refresh top-up history or contact support with ID " + topupId }, 502);
+    }
+
+    const details = await detailsResponse.json();
+    const payAmount = providerData.pay_amount ?? details.pay_amount;
+    if (!payAmount || String(details.payment_id ?? paymentId) !== paymentId || String(details.order_id ?? topupId) !== topupId) {
+      return jsonResponse({ error: "Payment was created, but its provider details could not be verified. Contact support with ID " + topupId }, 502);
+    }
+
+    await service.from("wallet_topups")
+      .update({
+        pay_amount: String(payAmount),
+        expiration_estimate_date: details.expiration_estimate_date || providerData.expiration_estimate_date || null,
+      })
+      .eq("id", topupId);
+
     return jsonResponse({
       topupId,
-      providerPaymentId: String(providerData.payment_id),
+      providerPaymentId: paymentId,
       amountCents,
       payCurrency,
-      payAmount: String(providerData.pay_amount),
+      payAmount: String(payAmount),
       payAddress: String(providerData.pay_address),
-      expiresAt: providerData.expiration_estimate_date || null,
+      expiresAt: details.expiration_estimate_date || providerData.expiration_estimate_date || null,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected top-up error";
