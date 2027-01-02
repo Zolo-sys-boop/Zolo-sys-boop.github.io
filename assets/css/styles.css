@@ -207,7 +207,7 @@ h1, h2, h3, p { margin-top: 0; }
 .admin-auth-panel { max-width: 490px; padding: 39px; border: 1px solid var(--line); background: #1a1e25; }
 .admin-auth-panel h2, .dashboard-top h2 { margin: 14px 0 9px; font-size: 29px; letter-spacing: -.055em; }
 .admin-auth-panel > p:not(.small-print) { color: #9ba3b0; font-size: 12px; line-height: 1.7; }
-.admin-auth-panel .button { margin: 13px 0; min-width: 250px; }
+.admin-auth-panel .button { margin: 13px 0; min-width: 250px; min-height: 48px; }
 .small-print { margin: 18px 0 0; color: #858e9b; font: 9px/1.7 var(--mono); }
 .error-text { color: #ff7676 !important; }
 .admin-notice { max-width: 740px; margin-top: 24px; color: #858e9b; font: 9px/1.7 var(--mono); }
@@ -648,5 +648,19 @@ body { background: var(--paper); color: var(--ink); }
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
+  }
+}
+
+@media (max-width: 650px) {
+  #product-form input:not([type=checkbox]),
+  #product-form textarea,
+  #product-form select,
+  .admin-inquiry-controls select,
+  .admin-inquiry-controls textarea,
+  #wallet-topup-form input,
+  #wallet-topup-form select,
+  .gift-stock-form select,
+  .gift-stock-form textarea {
+    font-size: 16px;
   }
 }
