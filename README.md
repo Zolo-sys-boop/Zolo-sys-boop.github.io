@@ -9,7 +9,7 @@ A static catalog with Telegram sign-in and a protected Supabase product-manageme
 - Customer profile page.
 - Admin panel at `/admin.html` for adding, editing, hiding, featuring and deleting listings.
 - Supabase Row Level Security. Only user IDs in `public.admin_users` can write product listings.
-- Product enquiry links to the configured support Telegram account.
+- Product enquiry forms saved to Supabase, with customer-side status history and an admin inbox for status updates and replies.
 
 ## Important scope
 
@@ -23,11 +23,12 @@ The former wallet implementation is retired. The old SQL files are intentionally
 
 1. Create a Supabase project.
 2. Open **SQL Editor** and run `supabase/schema.sql`.
-3. In **Project Settings → API**, copy the project URL and public anon/publishable key.
-4. Add them to `assets/js/config.js`:
+3. Run `supabase/product_inquiries.sql` to install the customer enquiry table, policies and submission function.
+4. In **Project Settings → API**, copy the project URL and public anon/publishable key.
+5. Add them to `assets/js/config.js`:
    - `SUPABASE_URL`
    - `SUPABASE_ANON_KEY`
-5. Set `SUPPORT_TELEGRAM` to the username that receives product enquiries (without `@`).
+6. Set `SUPPORT_TELEGRAM` to the username that receives general support messages (without `@`).
 
 Never put a Supabase service-role/secret key, Telegram client secret, private key or wallet seed phrase in browser code or GitHub.
 
@@ -60,6 +61,8 @@ The admin panel checks `public.is_admin()`. Product writes are also protected by
 ## 4. Existing Supabase projects
 
 Run `supabase/retire_wallet_features.sql` in the SQL Editor before deploying this catalog-only frontend. This revokes browser execution of legacy wallet RPCs and direct browser access to wallet/order tables, and hides all existing listings once until you review and explicitly republish them. The migration is safe to rerun and preserves historical rows. Keep a secure export for accounting and do not delete records that may be subject to reconciliation or retention requirements.
+
+After the wallet retirement migration, run `supabase/product_inquiries.sql` to add the enquiry workflow. This migration is separate and does not reactivate deposits, stored balances, checkout or withdrawals.
 
 Do not run the former `crypto_wallet.sql`, `wallet_per_asset.sql`, or `storefront_cart.sql` files; they are deprecated.
 
