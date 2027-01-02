@@ -99,19 +99,39 @@ function topupStatus(status) {
   return labels[status] || "Unknown";
 }
 
+function showTopupPaymentDetails(row) {
+  if (!row?.pay_address || !row?.pay_amount) return;
+  document.getElementById("topup-pay-amount").textContent = String(row.pay_amount);
+  document.getElementById("topup-pay-currency").textContent = String(row.pay_currency || "").toUpperCase();
+  document.getElementById("topup-pay-address").textContent = row.pay_address;
+  document.getElementById("topup-reference").textContent = "Top-up " + row.id + " · USD credit " + money(row.amount_cents);
+  topupPayment.classList.remove("hidden");
+  setTopupFeedback("This payment is " + topupStatus(row.status).toLowerCase() + ". Your balance changes only after verified completion.");
+  topupPayment.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
 function renderTopups(rows) {
   if (!topupHistory) return;
   if (!rows.length) {
     topupHistory.innerHTML = '<p class="inquiry-empty">No top-ups yet.</p>';
     return;
   }
-  topupHistory.innerHTML = rows.map((row) =>
-    '<article class="wallet-history-item">' +
+  topupHistory.innerHTML = rows.map((row) => {
+    const canPay = ["waiting", "confirming", "confirmed", "sending", "partially_paid"].includes(row.status) && row.pay_address && row.pay_amount;
+    return '<article class="wallet-history-item">' +
       '<div><strong>' + money(row.amount_cents) + '</strong><span>' + escapeHtml(String(row.pay_currency || "").toUpperCase()) + '</span></div>' +
       '<span class="wallet-history-status">' + escapeHtml(topupStatus(row.status)) + '</span>' +
       '<small>' + escapeHtml(dateText(row.created_at)) + '</small>' +
-    '</article>'
-  ).join("");
+      (canPay ? '<button class="text-button show-topup-payment" data-topup-id="' + escapeHtml(row.id) + '" type="button">Show payment details</button>' : '') +
+    '</article>';
+  }).join("");
+
+  topupHistory.querySelectorAll(".show-topup-payment").forEach((button) => {
+    button.addEventListener("click", () => {
+      const row = rows.find((item) => item.id === button.dataset.topupId);
+      if (row) showTopupPaymentDetails(row);
+    });
+  });
 }
 
 function renderCodes(codes) {
@@ -171,7 +191,7 @@ async function loadWalletData() {
 
   const [topupResult, orderResult] = await Promise.all([
     supabase.from("wallet_topups")
-      .select("id,amount_cents,pay_currency,status,created_at")
+      .select("id,amount_cents,pay_currency,status,pay_amount,pay_address,expiration_estimate_date,created_at")
       .order("created_at", { ascending: false })
       .limit(20),
     supabase.from("digital_orders")
@@ -187,6 +207,20 @@ async function loadWalletData() {
   if (orderResult.error) {
     if (orderHistory) orderHistory.innerHTML = '<p class="inquiry-empty error-text">Order history is unavailable. The wallet and inventory migration may not be installed.</p>';
   } else renderOrders(orderResult.data || []);
+}
+
+async function invokeErrorMessage(error, data, fallback) {
+  if (data?.error) return String(data.error);
+  if (error?.context && typeof error.context.json === "function") {
+    try {
+      const body = await error.context.json();
+      if (body?.error) return String(body.error);
+      if (body?.message) return String(body.message);
+    } catch {
+      return error.message || fallback;
+    }
+  }
+  return error?.message || fallback;
 }
 
 async function createTopup(event) {
@@ -210,7 +244,7 @@ async function createTopup(event) {
     });
 
     if (error || !data?.payAddress || !data?.payAmount) {
-      setTopupFeedback(error?.message || data?.error || "The payment request could not be created.", true);
+      setTopupFeedback(await invokeErrorMessage(error, data, "The payment request could not be created."), true);
       return;
     }
 
