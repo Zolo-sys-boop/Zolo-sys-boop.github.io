@@ -47,7 +47,7 @@ function card(product) {
   const isOut = product.stock_status === "out";
   const badge = product.badge || "DIGITAL";
   const action = isOut
-    ? '<span class="stock out">Currently unavailable</span>'
+    ? ""
     : '<a class="add" href="' + escapeHtml(supportUrl(product)) + '" target="_blank" rel="noopener noreferrer">Enquire ↗</a>';
 
   return '<article class="card">' +
