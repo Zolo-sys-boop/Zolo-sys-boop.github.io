@@ -362,3 +362,25 @@ h1, h2, h3, p { margin-top: 0; }
   .account-info-card-wide { grid-column: 1; }
   .account-info-card { min-height: auto; padding: 19px; }
 }
+
+
+/* Product enquiry history shared by the customer account and admin inbox. */
+.account-inquiries-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.customer-inquiry-list { display: grid; gap: 10px; margin-top: 17px; }
+.customer-inquiry-item { padding: 14px; border: 1px solid var(--line); background: #f8f6ef; }
+.customer-inquiry-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.customer-inquiry-top strong { color: var(--ink); font-size: 12px; }
+.customer-inquiry-meta { margin: 5px 0 0 !important; color: #85867c !important; font: 8px/1.5 var(--mono) !important; }
+.customer-inquiry-message { margin: 10px 0 0 !important; color: #55574f !important; font-size: 10px !important; white-space: pre-wrap; overflow-wrap: anywhere; }
+.customer-inquiry-reply { margin-top: 10px; padding: 10px 11px; border-left: 2px solid #849d37; background: #eef1e4; }
+.customer-inquiry-reply strong { color: #536320; font: 8px var(--mono); text-transform: uppercase; }
+.customer-inquiry-reply p { margin: 5px 0 0; color: #555b48; font-size: 10px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.inquiry-empty { padding: 14px 0; color: #85867c; font-size: 10px; line-height: 1.6; }
+.inquiry-status { flex: 0 0 auto; padding: 4px 7px; font: 8px var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+.status-new { background: #f7e8c9; color: #8b6220; }
+.status-review { background: #e2e8f0; color: #4a5e78; }
+.status-responded { background: #e0edbe; color: #52651d; }
+.status-closed { background: #e4ddd0; color: #817a6e; }
+@media (max-width: 650px) {
+  .customer-inquiry-top { flex-direction: column; }
+}
