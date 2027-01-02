@@ -409,3 +409,42 @@ h1, h2, h3, p { margin-top: 0; }
   .admin-inquiry-controls { grid-template-columns: 1fr; }
   .admin-inquiry-controls .button { justify-self: start; }
 }
+
+
+/* Wallet account, crypto top-up and digital delivery */
+.account-wallet-panel, .account-order-panel { margin-top: 18px; padding: 24px; border: 1px solid var(--line); background: #eeebe2; }
+.account-wallet-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.account-wallet-heading h2, .account-order-panel h2 { margin: 6px 0 0; font-size: 25px; letter-spacing: -.05em; }
+.account-balance-value { color: #53651f; font: 700 clamp(24px,4vw,36px) var(--mono); }
+.account-wallet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 15px; }
+.account-wallet-card { min-width: 0; padding: 19px; border: 1px solid #d8d4c8; background: #f8f6ef; }
+.account-wallet-card h3 { margin: 7px 0; font-size: 19px; }
+.account-wallet-card > p { color: #77796e; font-size: 10px; line-height: 1.7; }
+#wallet-topup-form { margin-top: 14px; }
+#wallet-topup-form label { display: block; margin: 10px 0 5px; color: #66685e; font: 8px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+#wallet-topup-form input, #wallet-topup-form select { width: 100%; padding: 10px 11px; border: 1px solid #d8d4c8; background: white; color: var(--ink); font: 11px var(--sans); }
+#wallet-topup-form .button { width: 100%; margin-top: 14px; }
+#wallet-topup-form .button:disabled { opacity: .55; cursor: wait; }
+.topup-payment { margin-top: 16px; padding: 14px; border: 1px solid #d8d4c8; background: #efede4; }
+.topup-payment > p { color: #66685e; font-size: 10px; line-height: 1.6; }
+.topup-payment > p strong { color: #53651f; }
+.topup-payment code { display: block; max-height: 100px; overflow-wrap: anywhere; padding: 10px; border: 1px dashed #c4c0b5; background: white; color: var(--ink); font: 10px/1.5 var(--mono); user-select: all; }
+.topup-warning { color: #976f2e !important; font: 8px/1.6 var(--mono) !important; }
+.topup-reference { color: #8b8c81 !important; font: 8px var(--mono) !important; overflow-wrap: anywhere; }
+.wallet-history-list { display: grid; gap: 8px; margin-top: 14px; }
+.wallet-history-item { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid #e0ddd4; }
+.wallet-history-item > div { display: flex; align-items: baseline; gap: 7px; }
+.wallet-history-item strong { color: var(--ink); font: 700 12px var(--mono); }
+.wallet-history-item > div span, .wallet-history-item small { color: #85867c; font: 8px var(--mono); }
+.wallet-history-item small { grid-column: 1 / -1; }
+.wallet-history-status { color: #657c27; font: 8px var(--mono); text-align: right; }
+.account-order-panel > p { color: #77796e; font-size: 10px; line-height: 1.7; }
+.account-order-help { margin: 8px 0 0; }
+.digital-order-list { display: grid; gap: 10px; margin-top: 14px; }
+.digital-order-item { padding: 15px; border: 1px solid #d8d4c8; background: #f8f6ef; }
+.digital-order-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.digital-order-top > div { display: grid; gap: 5px; }
+.digital-order-top strong { color: var(--ink); font-size: 12px; }
+.digital-order-top > div span { color: #85867c; font: 8px var(--mono); }
+.digital-order-item > .text-button { margin-top: 10px; color: #53651f; }
+.order-code-output { margin-top: 10px; }
