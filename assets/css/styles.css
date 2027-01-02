@@ -215,19 +215,19 @@ h1, h2, h3, p { margin-top: 0; }
 .dashboard-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; }
 .dashboard-top h2 { font-size: 34px; }
 .dashboard-top p { margin: 0; color: #9ba3b0; font-size: 11px; }
-.button-quiet { min-height: 40px; border-color: var(--line); background: transparent; color: var(--ink); }
+.button-quiet { min-height: 44px; border-color: var(--line); background: transparent; color: var(--ink); }
 .button-quiet:hover { border-color: var(--ink); }
 .dashboard-layout { display: grid; grid-template-columns: minmax(290px, .78fr) 1.22fr; gap: 22px; align-items: start; }
 .product-editor, .inventory-panel { background: #14171c; padding: 25px; min-width: 0; }
 .editor-heading, .inventory-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .editor-heading h3, .inventory-heading h3 { margin: 7px 0 0; font-size: 22px; letter-spacing: -.05em; }
 .inventory-heading h3 span { color: #858e9b; font: 10px var(--mono); vertical-align: middle; margin-left: 5px; }
-.text-button { border: 0; padding: 5px; background: transparent; color: #9ba3b0; cursor: pointer; font-size: 10px; font-weight: 700; }
+.text-button { min-height: 36px; border: 0; padding: 7px 9px; background: transparent; color: #9ba3b0; cursor: pointer; font-size: 10px; font-weight: 700; }
 .text-button:hover { color: var(--ink); }
 .danger-button { color: #ff7b72; }
 #product-form { padding-top: 17px; }
 #product-form label { display: block; margin-bottom: 13px; color: #a8b0bd; font: 9px var(--mono); letter-spacing: .02em; }
-#product-form input:not([type=checkbox]), #product-form textarea, #product-form select { width: 100%; display: block; margin-top: 6px; padding: 11px 10px; border: 1px solid #2d3540; border-radius: 0; background: #0f1217; color: var(--ink); font: 11px var(--sans); }
+#product-form input:not([type=checkbox]), #product-form textarea, #product-form select { width: 100%; display: block; min-height: 44px; margin-top: 6px; padding: 11px 10px; border: 1px solid #2d3540; border-radius: 0; background: #0f1217; color: var(--ink); font: 12px var(--sans); }
 #product-form textarea { resize: vertical; line-height: 1.55; }
 #product-form input::placeholder, #product-form textarea::placeholder { color: #596370; }
 .form-two { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
@@ -405,7 +405,7 @@ h1, h2, h3, p { margin-top: 0; }
 .admin-inquiry-controls label { display: block; color: #a8b0bd; font: 8px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
 .admin-inquiry-controls select, .admin-inquiry-controls textarea { width: 100%; display: block; margin-top: 6px; padding: 9px 10px; border: 1px solid #2d3540; background: #0f1217; color: var(--ink); font: 10px var(--sans); }
 .admin-inquiry-controls textarea { resize: vertical; line-height: 1.5; }
-.admin-inquiry-controls .button { min-height: 37px; padding: 0 12px; gap: 10px; white-space: nowrap; }
+.admin-inquiry-controls .button { min-height: 44px; padding: 0 12px; gap: 10px; white-space: nowrap; }
 .admin-inquiry-controls .button:disabled { opacity: .55; cursor: wait; }
 @media (max-width: 760px) {
   .inquiry-admin-panel { padding: 16px; }
@@ -425,7 +425,7 @@ h1, h2, h3, p { margin-top: 0; }
 .account-wallet-card > p { color: #9ba3b0; font-size: 10px; line-height: 1.7; }
 #wallet-topup-form { margin-top: 14px; }
 #wallet-topup-form label { display: block; margin: 10px 0 5px; color: #a8b0bd; font: 8px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
-#wallet-topup-form input, #wallet-topup-form select { width: 100%; padding: 10px 11px; border: 1px solid #2d3540; background: #0f1217; color: var(--ink); font: 11px var(--sans); }
+#wallet-topup-form input, #wallet-topup-form select { width: 100%; min-height: 44px; padding: 10px 11px; border: 1px solid #2d3540; background: #0f1217; color: var(--ink); font: 11px var(--sans); }
 #wallet-topup-form .button { width: 100%; margin-top: 14px; }
 #wallet-topup-form .button:disabled { opacity: .55; cursor: wait; }
 .topup-payment { margin-top: 16px; padding: 14px; border: 1px solid #2d3540; background: #1a1e25; }
@@ -457,7 +457,7 @@ h1, h2, h3, p { margin-top: 0; }
 .gift-stock-admin { margin-top: 36px; padding: 24px; border: 1px solid var(--line); background: #14171c; }
 .gift-stock-form { max-width: 720px; margin-top: 16px; }
 .gift-stock-form label { display: block; margin: 12px 0 6px; color: #a8b0bd; font: 8px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-.gift-stock-form select, .gift-stock-form textarea { width: 100%; display: block; padding: 11px 12px; border: 1px solid #2d3540; background: #0f1217; color: var(--ink); font: 10px var(--sans); }
+.gift-stock-form select, .gift-stock-form textarea { width: 100%; display: block; min-height: 44px; padding: 11px 12px; border: 1px solid #2d3540; background: #0f1217; color: var(--ink); font: 10px var(--sans); }
 .gift-stock-form textarea { resize: vertical; line-height: 1.6; font-family: var(--mono); }
 .gift-stock-form .button { margin-top: 12px; }
 .gift-stock-form .button:disabled { opacity: .55; cursor: wait; }
