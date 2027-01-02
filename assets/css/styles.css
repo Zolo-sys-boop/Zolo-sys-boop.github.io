@@ -448,3 +448,24 @@ h1, h2, h3, p { margin-top: 0; }
 .digital-order-top > div span { color: #85867c; font: 8px var(--mono); }
 .digital-order-item > .text-button { margin-top: 10px; color: #53651f; }
 .order-code-output { margin-top: 10px; }
+
+
+/* Admin private gift-card stock manager */
+.gift-stock-admin { margin-top: 36px; padding: 24px; border: 1px solid var(--line); background: #eeebe2; }
+.gift-stock-form { max-width: 720px; margin-top: 16px; }
+.gift-stock-form label { display: block; margin: 12px 0 6px; color: #66685e; font: 8px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.gift-stock-form select, .gift-stock-form textarea { width: 100%; display: block; padding: 11px 12px; border: 1px solid #d8d4c8; background: #f8f6ef; color: var(--ink); font: 10px var(--sans); }
+.gift-stock-form textarea { resize: vertical; line-height: 1.6; font-family: var(--mono); }
+.gift-stock-form .button { margin-top: 12px; }
+.gift-stock-form .button:disabled { opacity: .55; cursor: wait; }
+.gift-stock-counts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin-top: 20px; }
+.gift-stock-count-item { display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; padding: 12px; border: 1px solid #d8d4c8; background: #f8f6ef; }
+.gift-stock-count-item strong { grid-column: 1/-1; color: var(--ink); font-size: 11px; }
+.gift-stock-count-item span { color: #85867c; font: 8px var(--mono); }
+.gift-stock-count-item span b { color: #53651f; }
+@media (max-width: 650px) {
+  .account-wallet-panel, .account-order-panel, .gift-stock-admin { padding: 16px; }
+  .account-wallet-grid, .gift-stock-counts { grid-template-columns: 1fr; }
+  .account-wallet-heading { align-items: flex-start; flex-direction: column; }
+  .account-balance-value { font-size: 28px; }
+}
