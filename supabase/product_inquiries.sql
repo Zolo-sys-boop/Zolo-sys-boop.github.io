@@ -115,7 +115,7 @@ begin
   end if;
 
   v_username := pg_catalog.left(
-    pg_catalog.coalesce(
+    coalesce(
       auth.jwt() -> 'user_metadata' ->> 'preferred_username',
       auth.jwt() -> 'user_metadata' ->> 'username',
       auth.jwt() -> 'user_metadata' ->> 'name',
