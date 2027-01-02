@@ -12,7 +12,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
 
   try {
-    const { client } = await getCaller(req);
+    const { user, client } = await getCaller(req);
     await requireAdmin(client);
 
     const body = await req.json();
@@ -53,7 +53,7 @@ Deno.serve(async (req: Request) => {
           return jsonResponse({ error: "The batch contains a duplicate code" }, 400);
         }
         seen.add(encrypted.code_fingerprint);
-        rows.push({ product_id: productId, ...encrypted });
+        rows.push({ product_id: productId, uploaded_by: user.id, ...encrypted });
       }
 
       const { data, error } = await service
