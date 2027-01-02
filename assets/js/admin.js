@@ -231,7 +231,11 @@ async function deleteProduct(id) {
 
   const { error } = await supabase.from("products").delete().eq("id", id);
   if (error) {
-    toast("Delete failed: " + error.message);
+    if (/foreign key|violates.*constraint/i.test(error.message)) {
+      toast("This listing has gift-card stock or order history. Hide it instead of deleting it.");
+    } else {
+      toast("Delete failed: " + error.message);
+    }
     return;
   }
   toast("Listing deleted.");
