@@ -72,6 +72,7 @@ Deno.serve(async (req: Request) => {
 
     const providerCheck = await fetch("https://api.nowpayments.io/v1/payment/" + encodeURIComponent(paymentId), {
       headers: { "x-api-key": apiKey },
+      signal: AbortSignal.timeout(1800),
     });
     if (!providerCheck.ok) return jsonResponse({ error: "Could not verify payment with provider" }, 502);
 
