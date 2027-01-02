@@ -96,7 +96,7 @@ button { cursor: pointer; }
 
 .filter-bar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .filter-bar .label { color: var(--dim); font: 9px var(--mono); letter-spacing: .12em; margin-right: 4px; }
-.filter-button { min-height: 32px; padding: 5px 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 10px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.filter-button { min-height: 36px; padding: 5px 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 10px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
 .filter-button:hover { border-color: var(--line-hot); color: var(--ink); }
 .filter-button.active { border-color: var(--acid); background: rgba(200,255,46,.1); color: var(--acid); }
 
@@ -122,7 +122,7 @@ button { cursor: pointer; }
 .stock.low::before { background: var(--amber); }
 .stock.out { color: var(--red); }
 .stock.out::before { background: var(--red); }
-.add { min-height: 36px; padding: 0 11px; border: 1px solid var(--acid); background: transparent; color: var(--acid); font: 700 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.add { min-height: 40px; padding: 0 11px; border: 1px solid var(--acid); background: transparent; color: var(--acid); font: 700 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .add:hover { background: var(--acid); color: #0a0b0d; }
 .add:disabled { border-color: var(--line-hot); color: var(--dim); cursor: not-allowed; }
 .add.added { background: var(--acid); color: #0a0b0d; }
@@ -267,7 +267,7 @@ a.add {
 
 
 /* Balance checkout and immediate delivery */
-.buy-button { min-height: 36px; padding-inline: 12px; white-space: nowrap; }
+.buy-button { min-height: 40px; padding-inline: 12px; white-space: nowrap; }
 .buy-delivery { margin-top: 18px; }
 .buy-delivery h3 { margin: 0 0 5px; font-size: 19px; }
 .delivery-note { color: var(--muted); font-size: 10px; }
@@ -306,8 +306,8 @@ a.add {
 .buy-button { flex: 0 0 auto; }
 .inquiry-dialog { overscroll-behavior: contain; }
 @media (max-width: 520px) {
-  .admin-nav-link { min-height: 34px; padding-inline: 10px; }
-  .grid { gap: 10px; }
+  .admin-nav-link { min-height: 44px; padding-inline: 10px; }
+  .filter-button { min-height: 44px; }\n  .buy-button, .add { min-height: 44px; }\n  .grid { gap: 10px; }
   .card { padding: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
