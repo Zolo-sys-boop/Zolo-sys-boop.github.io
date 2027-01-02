@@ -42,6 +42,7 @@ function showDashboard(user) {
   loadProducts();
   loadInquiries();
   loadGiftStockCounts();
+  loadWalletActivity();
 }
 
 async function checkAdmin(user) {
@@ -442,6 +443,102 @@ async function addGiftStock(event) {
   }
 }
 
+
+function setWalletActivityFeedback(message, isError = false) {
+  const node = $("#wallet-activity-feedback");
+  node.textContent = message;
+  node.classList.toggle("error-text", isError);
+}
+
+function topupStatusLabel(status) {
+  return ({
+    creating: "Creating",
+    waiting: "Waiting",
+    confirming: "Confirming",
+    confirmed: "Confirmed",
+    sending: "Settling",
+    partially_paid: "Partial",
+    finished: "Credited",
+    failed: "Failed",
+    refunded: "Refunded",
+    expired: "Expired",
+    provider_error: "Provider error"
+  })[status] || "Unknown";
+}
+
+function renderWalletBalances(rows) {
+  const host = $("#admin-customer-balances");
+  if (!rows.length) {
+    host.innerHTML = '<p class="inquiry-empty">No customer balances yet.</p>';
+    return;
+  }
+  host.innerHTML = rows.map((row) =>
+    '<article class="wallet-activity-item">' +
+      '<strong>' + money(row.balance_cents) + '</strong>' +
+      '<span>' + escapeHtml(row.user_id) + '</span>' +
+      '<small>' + Number(row.entry_count || 0) + ' ledger entries · ' + escapeHtml(dateText(row.last_activity)) + '</small>' +
+    '</article>'
+  ).join("");
+}
+
+function renderTopupActivity(rows) {
+  const host = $("#admin-topup-activity");
+  if (!rows.length) {
+    host.innerHTML = '<p class="inquiry-empty">No top-ups yet.</p>';
+    return;
+  }
+  host.innerHTML = rows.map((row) =>
+    '<article class="wallet-activity-item">' +
+      '<strong>' + money(row.amount_cents) + ' · ' + escapeHtml(String(row.pay_currency || "").toUpperCase()) + '</strong>' +
+      '<span>' + escapeHtml(topupStatusLabel(row.status)) + '</span>' +
+      '<small>' + escapeHtml(row.user_id) + '</small>' +
+      '<small>' + escapeHtml(dateText(row.created_at)) + '</small>' +
+    '</article>'
+  ).join("");
+}
+
+function renderOrderActivity(rows) {
+  const host = $("#admin-order-activity");
+  if (!rows.length) {
+    host.innerHTML = '<p class="inquiry-empty">No purchases yet.</p>';
+    return;
+  }
+  host.innerHTML = rows.map((row) =>
+    '<article class="wallet-activity-item">' +
+      '<strong>' + escapeHtml(row.product_name) + '</strong>' +
+      '<span>' + money(row.total_cents) + ' · Qty ' + Number(row.quantity) + '</span>' +
+      '<small>' + escapeHtml(row.user_id) + '</small>' +
+      '<small>' + escapeHtml(dateText(row.created_at)) + '</small>' +
+    '</article>'
+  ).join("");
+}
+
+async function loadWalletActivity() {
+  if (!currentUser || !supabase) return;
+  const [balanceResult, topupResult, orderResult] = await Promise.all([
+    supabase.rpc("admin_wallet_balances"),
+    supabase.from("wallet_topups")
+      .select("id,user_id,amount_cents,pay_currency,status,created_at")
+      .order("created_at", { ascending: false })
+      .limit(30),
+    supabase.from("digital_orders")
+      .select("id,user_id,product_name,quantity,total_cents,created_at")
+      .order("created_at", { ascending: false })
+      .limit(30)
+  ]);
+
+  const error = balanceResult.error || topupResult.error || orderResult.error;
+  if (error) {
+    setWalletActivityFeedback("Could not load wallet activity. Run supabase/wallet_and_inventory.sql and refresh. " + error.message, true);
+    return;
+  }
+
+  renderWalletBalances(balanceResult.data || []);
+  renderTopupActivity(topupResult.data || []);
+  renderOrderActivity(orderResult.data || []);
+  setWalletActivityFeedback("Balances are read-only. Verified top-ups and completed purchases are shown below.");
+}
+
 function toast(message) {
   const node = $("#toast");
   node.textContent = message;
@@ -462,6 +559,7 @@ $("#refresh-products").addEventListener("click", loadProducts);
 $("#refresh-admin-inquiries").addEventListener("click", loadInquiries);
 $("#gift-stock-form").addEventListener("submit", addGiftStock);
 $("#refresh-gift-stock").addEventListener("click", loadGiftStockCounts);
+$("#refresh-wallet-activity").addEventListener("click", loadWalletActivity);
 $("#sign-out").addEventListener("click", signOut);
 
 if (!supabase || !isSupabaseConfigured()) {
