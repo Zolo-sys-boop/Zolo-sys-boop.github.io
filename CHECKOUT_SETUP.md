@@ -1,25 +1,44 @@
-# Checkout and payment status
+# Wallet checkout and digital gift-card delivery
 
-The stored-balance checkout described in older versions of this project has been retired.
+The current KARDMARKET release supports customer account balances funded through verified NOWPayments top-ups and balance-funded gift-card purchases.
 
-The current KARDMARKET build is a legitimate digital-goods catalog with Telegram authentication and admin product management. It does not:
-- take payment,
-- maintain customer balances,
-- accept cryptocurrency deposits,
-- process cryptocurrency withdrawals,
-- debit a wallet,
-- deliver gift-card codes automatically.
+## How top-ups work
 
-The product "Enquire" link contacts the configured support account. It is not a payment or order confirmation.
+- The customer selects USD value and BTC, LTC or XMR.
+- The backend creates a unique NOWPayments payment.
+- The customer sees the exact amount and address.
+- A signed IPN is validated and the provider payment is fetched again.
+- Only a provider payment with matching payment ID, order ID, USD amount, currency and final finished status credits the immutable account ledger.
+- Duplicate IPNs cannot credit a top-up more than once.
 
-## Existing Supabase projects
+A customer-entered amount, screenshot, transaction hash or browser response is never used as proof of payment.
 
-Before deploying this version, run `supabase/retire_wallet_features.sql` in the Supabase SQL Editor. It revokes browser access to old wallet and order functions/tables and hides every existing product until it has been reviewed. Existing wallet/order rows are preserved and should be retained for accounting and reconciliation.
+## How gift-card delivery works
 
-Do not run the old wallet/cart setup scripts. They are marked deprecated.
+- Admins add product listings in /admin.html.
+- Admins upload unused gift-card codes to that product's stock pool, one code per line.
+- Codes are encrypted server-side before being stored.
+- Checkout re-reads the product price and checks the customer's ledger balance and available inventory in the database.
+- The debit, order record and code allocation happen atomically.
+- The buyer sees the code immediately and can retrieve it again from Account → Your digital orders.
+- Only the account that owns the order can reveal its codes.
 
-## Adding payment in a future release
+## Required Supabase setup
 
-Choose a payment provider that supports your business and jurisdictions. Payment must be created and verified server-side. A customer-entered amount, transaction hash, screenshot or browser response is never proof of payment. A signed provider webhook should be authenticated, idempotent and checked against the expected order, amount, currency and final payment state before an order is marked paid. Keep private keys and provider secrets on the server, never in frontend code.
+Run supabase/wallet_and_inventory.sql after supabase/schema.sql, supabase/product_inquiries.sql and (for an existing project) supabase/retire_wallet_features.sql.
 
-A stored customer balance, custody, conversion or payout feature requires a separate security and compliance review and must not be reintroduced by restoring the old SQL functions.
+Deploy the Edge Functions and configure these Supabase secrets:
+
+- NOWPAYMENTS_API_KEY
+- NOWPAYMENTS_IPN_SECRET
+- GIFT_CARD_ENCRYPTION_KEY
+- GIFT_CARD_FINGERPRINT_KEY
+
+See README.md for exact provider setup, CLI deployment commands, key generation and test cases.
+
+## Limitations
+
+- Customer withdrawals are not included.
+- Admins cannot directly alter ledger balances.
+- Previous legacy wallet balances are not imported automatically. Reconcile historical payments before granting any opening credits.
+- Payment provider merchant approval and any required legal, tax and consumer-protection arrangements remain the store operator's responsibility.
