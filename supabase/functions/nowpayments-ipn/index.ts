@@ -65,8 +65,9 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (topupError) throw new Error(topupError.message);
-    if (!topup || String(topup.provider_payment_id ?? "") !== paymentId) {
-      return jsonResponse({ error: "Payment does not match a known top-up" }, 404);
+    if (!topup) return jsonResponse({ error: "Payment does not match a known top-up" }, 404);
+    if (topup.provider_payment_id && String(topup.provider_payment_id) !== paymentId) {
+      return jsonResponse({ error: "Payment ID does not match this top-up" }, 409);
     }
 
     const providerCheck = await fetch("https://api.nowpayments.io/v1/payment/" + encodeURIComponent(paymentId), {
@@ -78,6 +79,16 @@ Deno.serve(async (req: Request) => {
     if (String(verified.payment_id ?? "") !== paymentId ||
         String(verified.order_id ?? "") !== orderId) {
       return jsonResponse({ error: "Provider payment identifiers do not match" }, 409);
+    }
+
+    // A callback can arrive before create-topup finishes saving the provider ID.
+    // The provider's independently fetched order_id binds it to this intent.
+    if (!topup.provider_payment_id) {
+      const { error: bindError } = await service.from("wallet_topups")
+        .update({ provider_payment_id: paymentId, pay_address: verified.pay_address || null, pay_amount: verified.pay_amount || null })
+        .eq("id", orderId)
+        .is("provider_payment_id", null);
+      if (bindError) return jsonResponse({ error: "Could not bind provider payment to top-up" }, 502);
     }
 
     const providerStatus = String(verified.payment_status ?? "").toLowerCase();
