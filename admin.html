@@ -74,6 +74,23 @@
           </section>
         </div>
 
+
+        <section class="gift-stock-admin">
+          <div class="inquiry-admin-heading">
+            <div><span class="panel-kicker">03 / DIGITAL INVENTORY</span><h2>Gift-card code stock</h2></div>
+            <button class="text-button" id="refresh-gift-stock" type="button">Refresh ↻</button>
+          </div>
+          <p class="inquiry-admin-help">Add genuine codes you are authorized to distribute. Paste one code per line. Codes are encrypted before storage and are not displayed in the admin stock list.</p>
+          <form id="gift-stock-form" class="gift-stock-form">
+            <label for="gift-stock-product">Product listing</label>
+            <select id="gift-stock-product" required><option value="">Load your products…</option></select>
+            <label for="gift-stock-codes">Gift-card codes (one per line)</label>
+            <textarea id="gift-stock-codes" rows="7" maxlength="30000" required placeholder="CODE-XXXX-XXXX&#10;CODE-YYYY-YYYY"></textarea>
+            <p class="form-feedback" id="gift-stock-feedback" role="status" aria-live="polite"></p>
+            <button class="button button-dark" id="gift-stock-submit" type="submit">Encrypt and add stock ↗</button>
+          </form>
+          <div class="gift-stock-counts" id="gift-stock-counts"><p class="inquiry-empty">Inventory counts will appear here.</p></div>
+        </section>
         <section class="inquiry-admin-panel">
           <div class="inquiry-admin-heading">
             <div><span class="panel-kicker">03 / CUSTOMER SERVICE</span><h2>Product enquiries <span id="admin-inquiry-total">0</span></h2></div>
