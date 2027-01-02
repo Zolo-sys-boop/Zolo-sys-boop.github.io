@@ -217,40 +217,46 @@ async function loadProducts() {
   const host = $("#product-grid");
   if (!host) return;
 
-  if (!supabase || !isSupabaseConfigured()) {
-    host.innerHTML = '<div class="state"><strong>Store setup incomplete.</strong>The owner must connect the Supabase project.</div>';
-    return;
+  try {
+    const host = $("#product-grid");
+    if (!host) return;
+  
+    if (!supabase || !isSupabaseConfigured()) {
+      host.innerHTML = '<div class="state"><strong>Store setup incomplete.</strong>The owner must connect the Supabase project.</div>';
+      return;
+    }
+  
+    const sessionResult = await supabase.auth.getSession();
+    if (sessionResult.error) {
+      host.innerHTML = '<div class="state"><strong>Sign-in could not be checked.</strong>' + escapeHtml(sessionResult.error.message) + '</div>';
+      return;
+    }
+    if (!sessionResult.data.session?.user) {
+      host.innerHTML = '<div class="state"><strong>Sign in to browse.</strong>Use the Telegram sign-in panel.</div>';
+      return;
+    }
+  
+    const { data, error } = await supabase
+      .from("products")
+      .select("id,name,brand,description,denomination,price_usd,region,badge,stock_status,is_featured,sort_order")
+      .eq("is_active", true)
+      .order("is_featured", { ascending: false })
+      .order("sort_order", { ascending: true });
+  
+    if (error) {
+      host.innerHTML = '<div class="state"><strong>Catalog could not load.</strong>' + escapeHtml(error.message) + '</div>';
+      return;
+    }
+  
+    state.products = Array.isArray(data) ? data : [];
+    if (!state.products.some((item) => item.brand === state.filter)) state.filter = "all";
+    if (!(await loadStockCounts())) return;
+    renderFilters();
+    renderProducts();
+  } catch (error) {
+    host.innerHTML = '<div class="state"><strong>The catalog could not be reached.</strong>' + escapeHtml(error?.message || "Check your connection and refresh.") + '</div>';
   }
-
-  const sessionResult = await supabase.auth.getSession();
-  if (sessionResult.error) {
-    host.innerHTML = '<div class="state"><strong>Sign-in could not be checked.</strong>' + escapeHtml(sessionResult.error.message) + '</div>';
-    return;
-  }
-  if (!sessionResult.data.session?.user) {
-    host.innerHTML = '<div class="state"><strong>Sign in to browse.</strong>Use the Telegram sign-in panel.</div>';
-    return;
-  }
-
-  const { data, error } = await supabase
-    .from("products")
-    .select("id,name,brand,description,denomination,price_usd,region,badge,stock_status,is_featured,sort_order")
-    .eq("is_active", true)
-    .order("is_featured", { ascending: false })
-    .order("sort_order", { ascending: true });
-
-  if (error) {
-    host.innerHTML = '<div class="state"><strong>Catalog could not load.</strong>' + escapeHtml(error.message) + '</div>';
-    return;
-  }
-
-  state.products = Array.isArray(data) ? data : [];
-  if (!state.products.some((item) => item.brand === state.filter)) state.filter = "all";
-  if (!(await loadStockCounts())) return;
-  renderFilters();
-  renderProducts();
 }
-
 document.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : event.target?.parentElement;
   const buyButton = target?.closest("[data-buy]");
