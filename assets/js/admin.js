@@ -61,6 +61,8 @@ async function checkAdmin(user) {
       return;
     }
     showDashboard(user);
+  } catch (error) {
+    showAuth("The administrator check could not finish: " + (error?.message || "Check your connection and refresh the page."), true);
   } finally {
     authCheckInProgress = false;
   }
@@ -74,13 +76,15 @@ async function beginLogin() {
   const button = $("#telegram-login");
   button.disabled = true;
   setMessage("Connecting to Telegram…");
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: CONFIG.TELEGRAM_PROVIDER,
-    options: { redirectTo: window.location.origin + "/admin.html", scopes: "openid profile" }
-  });
-  if (error) {
+  try {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: CONFIG.TELEGRAM_PROVIDER,
+      options: { redirectTo: window.location.origin + "/admin.html", scopes: "openid profile" }
+    });
+    if (error) throw error;
+  } catch (error) {
     button.disabled = false;
-    setMessage("Telegram sign-in could not start: " + error.message, true);
+    setMessage("Telegram sign-in could not start: " + (error?.message || "Check your connection and try again."), true);
   }
 }
 
@@ -145,19 +149,23 @@ function renderInventory() {
 
 async function loadProducts() {
   if (!currentUser || !supabase) return;
-  const { data, error } = await supabase
-    .from("products")
-    .select("*")
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: false });
+  try {
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
 
-  if (error) {
-    toast("Could not load listings: " + error.message);
-    return;
+    if (error) {
+      toast("Could not load listings: " + error.message);
+      return;
+    }
+    products = Array.isArray(data) ? data : [];
+    renderInventory();
+    populateGiftStockProductSelect();
+  } catch (error) {
+    toast("Could not load listings: " + (error?.message || "Check your connection and retry."));
   }
-  products = Array.isArray(data) ? data : [];
-  renderInventory();
-  populateGiftStockProductSelect();
 }
 
 async function saveProduct(event) {
@@ -219,6 +227,8 @@ async function saveProduct(event) {
     setFeedback("Listing saved.");
     setForm();
     await loadProducts();
+  } catch (error) {
+    setFeedback("Save failed: " + (error?.message || "Check your connection and try again."), true);
   } finally {
     button.disabled = false;
   }
@@ -229,18 +239,22 @@ async function deleteProduct(id) {
   const product = products.find((item) => item.id === id);
   if (!product || !window.confirm('Delete "' + product.name + '"? This cannot be undone.')) return;
 
-  const { error } = await supabase.from("products").delete().eq("id", id);
-  if (error) {
-    if (/foreign key|violates.*constraint/i.test(error.message)) {
-      toast("This listing has gift-card stock or order history. Hide it instead of deleting it.");
-    } else {
-      toast("Delete failed: " + error.message);
+  try {
+    const { error } = await supabase.from("products").delete().eq("id", id);
+    if (error) {
+      if (/foreign key|violates.*constraint/i.test(error.message)) {
+        toast("This listing has gift-card stock or order history. Hide it instead of deleting it.");
+      } else {
+        toast("Delete failed: " + error.message);
+      }
+      return;
     }
-    return;
+    toast("Listing deleted.");
+    await loadProducts();
+    if ($("#product-id").value === id) setForm();
+  } catch (error) {
+    toast("Delete failed: " + (error?.message || "Check your connection and retry."));
   }
-  toast("Listing deleted.");
-  await loadProducts();
-  if ($("#product-id").value === id) setForm();
 }
 
 
@@ -307,21 +321,26 @@ async function loadInquiries() {
   if (!currentUser || !supabase) return;
   const host = $("#admin-inquiry-list");
   host.innerHTML = '<p class="inquiry-empty">Loading enquiries…</p>';
-  const { data, error } = await supabase
-    .from("product_inquiries")
-    .select("id,user_id,customer_username,product_name,product_region,product_price_cents,customer_message,status,admin_reply,created_at")
-    .order("created_at", { ascending: false })
-    .limit(100);
+  try {
+    const { data, error } = await supabase
+      .from("product_inquiries")
+      .select("id,user_id,customer_username,product_name,product_region,product_price_cents,customer_message,status,admin_reply,created_at")
+      .order("created_at", { ascending: false })
+      .limit(100);
 
-  if (error) {
-    host.innerHTML = '<p class="inquiry-empty error-text">Could not load enquiries. Run supabase/product_inquiries.sql in Supabase SQL Editor, then refresh this page.</p>';
-    setInquiryFeedback(error.message, true);
-    return;
+    if (error) {
+      host.innerHTML = '<p class="inquiry-empty error-text">Could not load enquiries. Run supabase/product_inquiries.sql in Supabase SQL Editor, then refresh this page.</p>';
+      setInquiryFeedback(error.message, true);
+      return;
+    }
+
+    inquiries = Array.isArray(data) ? data : [];
+    setInquiryFeedback(inquiries.length + (inquiries.length === 1 ? " enquiry loaded." : " enquiries loaded."));
+    renderInquiries();
+  } catch (error) {
+    host.innerHTML = '<p class="inquiry-empty error-text">The enquiry service could not be reached. Check your connection and refresh.</p>';
+    setInquiryFeedback(error?.message || "Could not load enquiries.", true);
   }
-
-  inquiries = Array.isArray(data) ? data : [];
-  setInquiryFeedback(inquiries.length + (inquiries.length === 1 ? " enquiry loaded." : " enquiries loaded."));
-  renderInquiries();
 }
 
 async function updateInquiry(id) {
@@ -342,19 +361,24 @@ async function updateInquiry(id) {
   }
 
   button.disabled = true;
-  const { error } = await supabase
-    .from("product_inquiries")
-    .update({ status, admin_reply: reply })
-    .eq("id", id);
-  button.disabled = false;
+  try {
+    const { error } = await supabase
+      .from("product_inquiries")
+      .update({ status, admin_reply: reply })
+      .eq("id", id);
 
-  if (error) {
-    setInquiryFeedback("Could not update the enquiry: " + error.message, true);
-    return;
+    if (error) {
+      setInquiryFeedback("Could not update the enquiry: " + error.message, true);
+      return;
+    }
+
+    setInquiryFeedback("Enquiry updated. The customer can see the status and reply in their account.");
+    await loadInquiries();
+  } catch (error) {
+    setInquiryFeedback("Could not update the enquiry: " + (error?.message || "Check your connection and retry."), true);
+  } finally {
+    button.disabled = false;
   }
-
-  setInquiryFeedback("Enquiry updated. The customer can see the status and reply in their account.");
-  await loadInquiries();
 }
 
 
@@ -394,15 +418,19 @@ async function loadGiftStockCounts() {
   if (!currentUser || !supabase) return;
   const host = $("#gift-stock-counts");
   host.innerHTML = '<p class="inquiry-empty">Loading inventory counts…</p>';
-  const { data, error } = await supabase.functions.invoke("admin-inventory", {
-    body: { action: "list" }
-  });
+  try {
+    const { data, error } = await supabase.functions.invoke("admin-inventory", {
+      body: { action: "list" }
+    });
 
-  if (error || !Array.isArray(data?.items)) {
-    host.innerHTML = '<p class="inquiry-empty error-text">Inventory endpoint is not ready. Deploy the admin-inventory Edge Function and run the wallet/inventory SQL migration.</p>';
-    return;
+    if (error || !Array.isArray(data?.items)) {
+      host.innerHTML = '<p class="inquiry-empty error-text">Inventory endpoint is not ready. Deploy the admin-inventory Edge Function and run the wallet/inventory SQL migration.</p>';
+      return;
+    }
+    renderGiftStockCounts(data.items);
+  } catch {
+    host.innerHTML = '<p class="inquiry-empty error-text">The inventory service could not be reached. Check your connection and refresh.</p>';
   }
-  renderGiftStockCounts(data.items);
 }
 
 async function addGiftStock(event) {
@@ -520,28 +548,32 @@ function renderOrderActivity(rows) {
 
 async function loadWalletActivity() {
   if (!currentUser || !supabase) return;
-  const [balanceResult, topupResult, orderResult] = await Promise.all([
-    supabase.rpc("admin_wallet_balances"),
-    supabase.from("wallet_topups")
-      .select("id,user_id,amount_cents,pay_currency,status,created_at")
-      .order("created_at", { ascending: false })
-      .limit(30),
-    supabase.from("digital_orders")
-      .select("id,user_id,product_name,quantity,total_cents,created_at")
-      .order("created_at", { ascending: false })
-      .limit(30)
-  ]);
+  try {
+    const [balanceResult, topupResult, orderResult] = await Promise.all([
+      supabase.rpc("admin_wallet_balances"),
+      supabase.from("wallet_topups")
+        .select("id,user_id,amount_cents,pay_currency,status,created_at")
+        .order("created_at", { ascending: false })
+        .limit(30),
+      supabase.from("digital_orders")
+        .select("id,user_id,product_name,quantity,total_cents,created_at")
+        .order("created_at", { ascending: false })
+        .limit(30)
+    ]);
 
-  const error = balanceResult.error || topupResult.error || orderResult.error;
-  if (error) {
-    setWalletActivityFeedback("Could not load wallet activity. Run supabase/wallet_and_inventory.sql and refresh. " + error.message, true);
-    return;
+    const error = balanceResult.error || topupResult.error || orderResult.error;
+    if (error) {
+      setWalletActivityFeedback("Could not load wallet activity. Run supabase/wallet_and_inventory.sql and refresh. " + error.message, true);
+      return;
+    }
+
+    renderWalletBalances(balanceResult.data || []);
+    renderTopupActivity(topupResult.data || []);
+    renderOrderActivity(orderResult.data || []);
+    setWalletActivityFeedback("Balances are read-only. Verified top-ups and completed purchases are shown below.");
+  } catch (error) {
+    setWalletActivityFeedback("Wallet activity could not be reached. Check your connection and refresh. " + (error?.message || ""), true);
   }
-
-  renderWalletBalances(balanceResult.data || []);
-  renderTopupActivity(topupResult.data || []);
-  renderOrderActivity(orderResult.data || []);
-  setWalletActivityFeedback("Balances are read-only. Verified top-ups and completed purchases are shown below.");
 }
 
 function toast(message) {
@@ -553,8 +585,12 @@ function toast(message) {
 
 async function signOut() {
   if (!supabase) return;
-  const { error } = await supabase.auth.signOut();
-  if (error) toast("Sign-out failed: " + error.message);
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) toast("Sign-out failed: " + error.message);
+  } catch (error) {
+    toast("Sign-out failed: " + (error?.message || "Check your connection and retry."));
+  }
 }
 
 $("#telegram-login").addEventListener("click", beginLogin);
