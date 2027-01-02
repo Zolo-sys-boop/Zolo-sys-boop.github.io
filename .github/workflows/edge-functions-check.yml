@@ -5,6 +5,10 @@ on:
     paths:
       - "supabase/functions/**"
       - "supabase/config.toml"
+      - "assets/js/**"
+      - "index.html"
+      - "account.html"
+      - "admin.html"
   workflow_dispatch:
 
 permissions:
@@ -22,6 +26,12 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+
+      - name: Check browser JavaScript syntax
+        run: |
+          for file in assets/js/*.js; do
+            node --check --input-type=module < "$file"
+          done
 
       - name: Type-check Edge Functions
         run: |
