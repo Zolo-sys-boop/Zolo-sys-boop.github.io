@@ -191,3 +191,13 @@ button { cursor: pointer; }
   .card-desc { min-height: 0; }
   .ticker { font-size: 9px; gap: 10px; }
 }
+
+
+/* Enquiry links use the same visual treatment as the former catalog action button. */
+a.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  white-space: nowrap;
+}

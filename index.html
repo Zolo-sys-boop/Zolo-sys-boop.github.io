@@ -4,108 +4,84 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0b0d">
-  <meta name="description" content="KARDMARKET — fullz, cards and digital goods. Instant delivery from balance.">
-  <title>KARDMARKET — fullz, cards, digital goods</title>
+  <meta name="description" content="KARDMARKET — a catalog of legitimate digital gift cards and goods.">
+  <meta name="robots" content="index,follow">
+  <title>KARDMARKET — Digital gift cards</title>
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/shop.css">
   <script type="module" src="assets/js/storefront.js"></script>
-   <script type="module" src="assets/js/cart.js"></script>
   <script type="module" src="assets/js/auth-gate.js"></script>
-  <script type="module" src="assets/js/balance-badge.js"></script>
 </head>
 <body>
   <section class="auth-gate" id="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-gate-title">
     <div class="auth-gate-panel">
       <a class="auth-gate-brand" href="index.html"><span class="brand-mark">K</span><span>KARDMARKET</span></a>
-      <p class="auth-gate-eyebrow">ACCESS / TELEGRAM ID</p>
-      <h1 id="auth-gate-title">Sign in to <em>shop.</em></h1>
-      <p class="auth-gate-copy">Authorize with Telegram to enter the store. Your account is created on first sign-in — no email, no store password.</p>
+      <p class="auth-gate-eyebrow">CUSTOMER ACCESS / TELEGRAM ID</p>
+      <h1 id="auth-gate-title">A better way to <em>gift.</em></h1>
+      <p class="auth-gate-copy">Sign in with Telegram to browse the catalog. Your account is created automatically the first time you authorize.</p>
       <button class="auth-gate-button" id="auth-gate-login" type="button"><span>Continue with Telegram</span><span aria-hidden="true">↗</span></button>
       <p class="auth-gate-status" id="auth-gate-status" role="status" aria-live="polite">Checking your account…</p>
-      <div class="auth-gate-foot"><span>NO EMAIL REQUIRED</span><a href="https://t.me/+rMrV_gkHLwM2Y2Qx" target="_blank" rel="noopener">Channel ↗</a></div>
+      <div class="auth-gate-foot"><span>NO EMAIL OR STORE PASSWORD REQUIRED</span><a href="https://t.me/KardMarketAdmin" target="_blank" rel="noopener noreferrer">Support ↗</a></div>
     </div>
   </section>
 
   <div class="ticker">
-    <span><b>AUTO</b> delivery from balance</span>
+    <span><b>KARDMARKET</b> digital-goods catalog</span>
     <span class="ticker-sep">|</span>
-    <span>BTC / LTC / XMR deposits</span>
+    <span>Clear product values and regions</span>
     <span class="ticker-sep">|</span>
-    <span>refund on dead within 15 min</span>
+    <span>Contact support before purchase</span>
     <span class="ticker-sep">|</span>
     <span id="ticker-stock"><b>—</b> in stock</span>
   </div>
 
   <header class="site-header">
     <a class="brand" href="index.html"><span class="brand-mark">K</span><span>KARDMARKET</span></a>
-    <nav class="main-nav" aria-label="Main">
+    <nav class="main-nav" aria-label="Main navigation">
       <a href="#shop">Shop</a>
-      <a href="account.html#wallet">Wallet</a>
-      <a href="account.html">Orders</a>
-      <a href="https://t.me/+rMrV_gkHLwM2Y2Qx" target="_blank" rel="noopener">Channel</a>
+      <a href="account.html">Account</a>
+      <a href="https://t.me/KardMarketAdmin" target="_blank" rel="noopener noreferrer">Support</a>
     </nav>
     <div class="header-tools">
-      <a class="balance-badge hidden" id="balance-badge" href="account.html" title="Your balance"><span class="balance-badge-label">BAL</span><span data-balance-value>$0.00</span></a>
-      <button class="cart-button" id="cart-open" type="button"><span>CART</span><span class="cart-count" id="cart-count" data-empty="true">0</span></button>
-      <a class="icon-link" href="account.html" title="Account">☰</a>
+      <a class="icon-link" href="admin.html" title="Store administration">Admin ↗</a>
     </div>
   </header>
 
-  <div class="page">
+  <main class="page">
     <div class="stat-bar">
-      <div class="stat"><span>STOCK</span><strong class="live" id="stat-stock">—</strong></div>
-      <div class="stat"><span>LISTINGS</span><strong id="stat-listings">—</strong></div>
-      <div class="stat"><span>PAYMENT</span><strong>BTC · LTC · XMR</strong></div>
-      <div class="stat"><span>STATUS</span><strong class="live">ONLINE</strong></div>
+      <div class="stat"><span>AVAILABLE ITEMS</span><strong class="live" id="stat-stock">—</strong></div>
+      <div class="stat"><span>TOTAL LISTINGS</span><strong id="stat-listings">—</strong></div>
+      <div class="stat"><span>PRICING</span><strong>USD</strong></div>
+      <div class="stat"><span>STATUS</span><strong class="live">CATALOG</strong></div>
     </div>
 
-    <div class="shop-head" id="shop">
+    <section class="shop-head" id="shop">
       <div>
-        <h1>Current stock</h1>
-        <p>Prices in USD. Paid from your balance — nothing leaves the store.</p>
+        <h1>Digital gift cards</h1>
+        <p>Browse authorized listings, check the region and denomination, and contact support to confirm availability and payment options.</p>
       </div>
       <span class="count" id="selection-count">— items</span>
-    </div>
+    </section>
 
     <div class="filter-bar" id="catalog-filters"><span class="label">FILTER</span></div>
 
     <div class="grid" id="product-grid" aria-live="polite">
-      <div class="state">Loading the catalog…</div>
+      <div class="state"><strong>Loading the catalog…</strong>Please wait.</div>
     </div>
-  </div>
+  </main>
 
   <footer class="site-footer">
     <div class="page">
       <div class="footer-row">
         <a class="brand" href="index.html"><span class="brand-mark">K</span><span>KARDMARKET</span></a>
-        <a class="channel-cta" href="https://t.me/+rMrV_gkHLwM2Y2Qx" target="_blank" rel="noopener"><span>Join the channel for drops</span><span aria-hidden="true">↗</span></a>
+        <a class="channel-cta" href="https://t.me/KardMarketAdmin" target="_blank" rel="noopener noreferrer"><span>Contact customer support</span><span aria-hidden="true">↗</span></a>
       </div>
       <div class="footer-row" style="margin-top:16px">
-        <nav class="footer-links"><a href="#shop">Shop</a><a href="account.html">Wallet</a><a href="account.html">Orders</a><a href="admin.html">Admin</a></nav>
+        <nav class="footer-links"><a href="#shop">Shop</a><a href="account.html">Account</a><a href="admin.html">Admin</a></nav>
         <span style="color:#565e6b;font:9px var(--mono)">© <span id="year"></span> KARDMARKET</span>
       </div>
-      <p class="footer-note">Independent storefront. Balances are store credit held against BTC, LTC and XMR deposits; withdrawals are paid out manually. Brand names and trademarks belong to their respective owners.</p>
+      <p class="footer-note">Independent digital-goods catalog. Products must be authentic and listed only where the store has the right to distribute them. This version does not accept deposits, hold customer balances, or process withdrawals.</p>
     </div>
   </footer>
-
-  <div class="cart-scrim" id="cart-scrim"></div>
-  <aside class="cart" id="cart" aria-label="Cart" aria-hidden="true">
-    <div class="cart-head"><h2>Cart</h2><button class="cart-close" id="cart-close" type="button" aria-label="Close cart">✕</button></div>
-    <div class="cart-body" id="cart-body"><p class="cart-empty">Your cart is empty.</p></div>
-    <div class="cart-foot">
-      <div class="cart-total"><span>TOTAL</span><strong id="cart-total">$0.00</strong></div>
-      <label class="pay-label" for="pay-asset">PAY FROM</label>
-      <select class="pay-select" id="pay-asset">
-        <option value="BTC">BTC balance</option>
-        <option value="LTC">LTC balance</option>
-        <option value="XMR">XMR balance</option>
-      </select>
-      <div class="pay-balance" id="pay-balance"><span>AVAILABLE</span><b id="pay-available">$0.00</b></div>
-      <textarea class="cart-note" id="cart-note" rows="2" maxlength="300" placeholder="Note (optional)"></textarea>
-      <button class="checkout-button" id="checkout" type="button" disabled>Pay from balance</button>
-      <p class="cart-msg" id="cart-msg" role="status" aria-live="polite"></p>
-      <p class="cart-hint">Low balance? <a href="account.html#wallet">Deposit BTC / LTC / XMR ↗</a></p>
-    </div>
-  </aside>
 </body>
 </html>
