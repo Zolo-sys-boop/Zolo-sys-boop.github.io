@@ -109,5 +109,29 @@
   </dialog>
   <div class="inquiry-toast" id="inquiry-toast" role="status" aria-live="polite"></div>
 
+
+  <dialog class="inquiry-dialog" id="buy-dialog" aria-labelledby="buy-title">
+    <div class="inquiry-panel">
+      <div class="inquiry-panel-top">
+        <div><p class="inquiry-kicker">INSTANT DIGITAL DELIVERY</p><h2 id="buy-title">Buy with balance</h2></div>
+        <button class="inquiry-close" id="buy-close" type="button" aria-label="Close purchase dialog">×</button>
+      </div>
+      <p class="inquiry-product-summary" id="buy-product-summary"></p>
+      <form id="buy-form">
+        <label for="buy-quantity">Quantity</label>
+        <select id="buy-quantity"></select>
+        <p class="inquiry-privacy-note">The current product price, your balance and available code stock are checked again by the database before purchase.</p>
+        <button class="inquiry-submit" id="buy-submit" type="submit">Confirm purchase</button>
+        <p class="inquiry-feedback" id="buy-feedback" role="status" aria-live="polite"></p>
+      </form>
+      <section class="buy-delivery hidden" id="buy-delivery">
+        <h3>Purchase complete</h3>
+        <p class="delivery-note">Your gift-card code is ready. Save it somewhere safe.</p>
+        <div id="buy-delivery-codes"></div>
+        <p class="inquiry-feedback" id="buy-order-reference"></p>
+        <a class="inquiry-cancel" href="account.html">View order in account ↗</a>
+      </section>
+    </div>
+  </dialog>
 </body>
 </html>
