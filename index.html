@@ -83,5 +83,31 @@
       <p class="footer-note">Independent digital-goods catalog. Products must be authentic and listed only where the store has the right to distribute them. This version does not accept deposits, hold customer balances, or process withdrawals.</p>
     </div>
   </footer>
+
+  <dialog class="inquiry-dialog" id="inquiry-dialog" aria-labelledby="inquiry-title">
+    <div class="inquiry-panel">
+      <div class="inquiry-panel-top">
+        <div>
+          <p class="inquiry-kicker">PRODUCT ENQUIRY</p>
+          <h2 id="inquiry-title">Ask about this item</h2>
+        </div>
+        <button class="inquiry-close" id="inquiry-close" type="button" aria-label="Close enquiry form">×</button>
+      </div>
+      <p class="inquiry-product-summary" id="inquiry-product-summary"></p>
+      <form id="inquiry-form">
+        <input type="hidden" id="inquiry-product-id">
+        <label for="inquiry-message">Your message</label>
+        <textarea id="inquiry-message" minlength="10" maxlength="800" rows="5" required placeholder="Ask about availability, region, delivery options or product details."></textarea>
+        <p class="inquiry-privacy-note">Do not include payment details, gift-card codes, passwords or other secrets.</p>
+        <div class="inquiry-form-actions">
+          <button class="inquiry-cancel" id="inquiry-cancel" type="button">Cancel</button>
+          <button class="inquiry-submit" id="inquiry-submit" type="submit">Send enquiry ↗</button>
+        </div>
+        <p class="inquiry-feedback" id="inquiry-feedback" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </dialog>
+  <div class="inquiry-toast" id="inquiry-toast" role="status" aria-live="polite"></div>
+
 </body>
 </html>
